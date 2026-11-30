@@ -132,24 +132,23 @@ while head<=numel(stack)&&visited<maxNodes
    [tt,ia]=unique(tt,'stable');vv=vv(ia,:);
    if numel(tt)<2,continue;end
    vr=real(vv);vi=imag(vv);
-   if strcmp(key,'Vt')
-    tok=regexp(parent,'/Grid/(Bus[0-9]+(?:_[0-9]+)?)$','tokens','once');
+   % Native Simscape logging stores these quantities as nested leaves:
+   % Grid/BusXX/Vt/series, Generators/GenX/Governor/w/series, and
+   % Grid/B16 to B17/phase_splitter{1,2}/I/instantaneous/series.
+   if strcmp(key,'series')
+    tok=regexp(parent,'/Grid/(Bus[0-9]+(?:_[0-9]+)?)/Vt$','tokens','once');
     if ~isempty(tok)
      busRows(end+1)=struct('path',[parent '/' key],'bus_section',tok{1}, ...
       'unit',unit,'time_s',tt(:)','values_real',vr,'values_imag',vi); %#ok<AGROW>
      continue
     end
-   end
-   if strcmp(key,'w')
-    tok=regexp(parent,'/Generators/(Gen[0-9]+@Bus[0-9]+)/Governor$','tokens','once');
+    tok=regexp(parent,'/Generators/(Gen[0-9]+@Bus[0-9]+)/Governor/w$','tokens','once');
     if ~isempty(tok)
      speedRows(end+1)=struct('path',[parent '/' key],'generator',tok{1}, ...
       'unit',unit,'time_s',tt(:)','values_real',vr,'values_imag',vi); %#ok<AGROW>
      continue
     end
-   end
-   if strcmp(key,'instantaneous')
-    tok=regexp(parent,'/Grid/B16 to B17/phase_splitter([12])/I$','tokens','once');
+    tok=regexp(parent,'/Grid/B16 to B17/phase_splitter([12])/I/instantaneous$','tokens','once');
     if ~isempty(tok)&&strcmp(unit,'A')
      lineRows(end+1)=struct('path',[parent '/' key],'component','B16 to B17', ...
       'terminal',str2double(tok{1}),'unit',unit,'time_s',tt(:)', ...
