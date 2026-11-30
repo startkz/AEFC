@@ -204,8 +204,27 @@ elseif isstruct(x)&&isfield(x,'time')&&isfield(x,'signals')
 else
  error('AEFC:SensorPilotWorkspace','Unsupported workspace signal type %s',class(x));
 end
-if size(v,1)~=numel(t)&&size(v,2)==numel(t),v=v.';end
-assert(size(v,1)==numel(t),'AEFC:SensorPilotWorkspaceShape','Signal %s has inconsistent time/data dimensions',name);
+% Simulink Structure With Time may store vector-valued signals as
+% N-by-1-by-C, 1-by-N-by-C, or C-by-N. Move the dimension matching the
+% time vector to the leading dimension, then flatten all channel dimensions.
+if size(v,1)~=numel(t)
+    sz=size(v);
+    td=find(sz==numel(t),1,'first');
+    if ~isempty(td)
+        order=[td,setdiff(1:ndims(v),td,'stable')];
+        v=permute(v,order);
+        v=reshape(v,numel(t),[]);
+    elseif mod(numel(v),numel(t))==0
+        v=reshape(v,numel(t),[]);
+    else
+        error('AEFC:SensorPilotWorkspaceShape', ...
+            'Signal %s has inconsistent time/data dimensions: time=%d, data_size=%s', ...
+            name,numel(t),mat2str(size(v)));
+    end
+end
+assert(size(v,1)==numel(t),'AEFC:SensorPilotWorkspaceShape', ...
+    'Signal %s has inconsistent time/data dimensions: time=%d, data_size=%s', ...
+    name,numel(t),mat2str(size(v)));
 s=struct('time_s',t(:)','values_real',real(v),'values_imag',imag(v),'class',class(x));
 end
 function tf=faultConnectedToBus(fault,busPath)
