@@ -124,7 +124,18 @@ while head<=numel(stack)&&visited<maxNodes
    try,unit=char(child.unit);tt=double(time(child));vv=double(values(child));catch,continue;end
    if isempty(tt)||isempty(vv),continue;end
    tt=double(tt(:));vv=double(vv);
-   if size(vv,1)~=numel(tt)&&size(vv,2)==numel(tt),vv=vv.';end
+   % Normalize scalar and three-phase Simscape Series arrays to N-by-C.
+   szv=size(vv);
+   tdv=find(szv==numel(tt),1,'first');
+   if ~isempty(tdv)
+    order=[tdv,setdiff(1:ndims(vv),tdv,'stable')];
+    vv=permute(vv,order);
+    vv=reshape(vv,numel(tt),[]);
+   elseif mod(numel(vv),numel(tt))==0
+    vv=reshape(vv,numel(tt),[]);
+   else
+    continue
+   end
    if size(vv,1)~=numel(tt)||any(~isfinite(tt))|| ...
       any(~isfinite(real(vv(:))))||any(~isfinite(imag(vv(:))))
     continue
