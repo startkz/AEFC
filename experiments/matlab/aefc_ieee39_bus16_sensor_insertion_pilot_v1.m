@@ -254,15 +254,6 @@ end
 function x=safeParam(h,n)
 try,x=get_param(h,n);catch,x='';end
 end
-,'tokens','once');
-    if ~isempty(tok)&&strcmp(unit,'A')
-     lineRows(end+1)=struct('path',[parent '/' key],'component','B16 to B17', ...
-      'terminal',str2double(tok{1}),'unit',unit,'time_s',tt(:)', ...
-      'values_real',vr,'values_imag',vi); %#ok<AGROW>
-    end
-   end
-  end
- end
 end
 % The ten generator speeds are existing generator-local Simulink measurement
 % outputs. Capture them through the dedicated native ten-speed mux, rather
