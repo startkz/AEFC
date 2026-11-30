@@ -158,6 +158,21 @@ while head<=numel(stack)&&visited<maxNodes
   end
  end
 end
+% The ten generator speeds are existing generator-local Simulink measurement
+% outputs. Capture them through the dedicated native ten-speed mux, rather
+% than assuming they are leaves in the offline Simscape logging tree.
+genSeries=readWorkspaceSeries(out,'AEFC_NATIVE_GEN_ALL_10');
+genKeys={'Gen1@Bus39','Gen2@Bus31','Gen3@Bus32','Gen4@Bus33','Gen5@Bus34', ...
+         'Gen6@Bus35','Gen7@Bus36','Gen8@Bus37','Gen9@Bus38','Gen10@Bus30'};
+assert(size(genSeries.values_real,2)==10,'AEFC:SensorPilotSpeedChannels', ...
+    'Expected ten generator speed channels from AEFC_NATIVE_GEN_ALL_10, got %d', ...
+    size(genSeries.values_real,2));
+speedRows=struct('path',{},'generator',{},'unit',{},'time_s',{},'values_real',{},'values_imag',{});
+for g=1:10
+ speedRows(g)=struct('path',sprintf('AEFC_NATIVE_GEN_ALL_10(:,%d)',g), ...
+  'generator',genKeys{g},'unit','1','time_s',genSeries.time_s, ...
+  'values_real',genSeries.values_real(:,g),'values_imag',genSeries.values_imag(:,g)); %#ok<AGROW>
+end
 assert(numel(busRows)==41,'AEFC:SensorPilotBusCoverage','Expected 41 bus Vt series, got %d',numel(busRows));
 assert(numel(speedRows)==10,'AEFC:SensorPilotSpeedCoverage','Expected 10 generator speed series, got %d',numel(speedRows));
 assert(numel(lineRows)==2,'AEFC:SensorPilotLineCoverage','Expected two B16-B17 terminal current series, got %d',numel(lineRows));
@@ -206,20 +221,18 @@ end
 % Simulink Structure With Time may store vector-valued signals as
 % N-by-1-by-C, 1-by-N-by-C, or C-by-N. Move the dimension matching the
 % time vector to the leading dimension, then flatten all channel dimensions.
-if size(v,1)~=numel(t)
-    sz=size(v);
-    td=find(sz==numel(t),1,'first');
-    if ~isempty(td)
-        order=[td,setdiff(1:ndims(v),td,'stable')];
-        v=permute(v,order);
-        v=reshape(v,numel(t),[]);
-    elseif mod(numel(v),numel(t))==0
-        v=reshape(v,numel(t),[]);
-    else
-        error('AEFC:SensorPilotWorkspaceShape', ...
-            'Signal %s has inconsistent time/data dimensions: time=%d, data_size=%s', ...
-            name,numel(t),mat2str(size(v)));
-    end
+sz=size(v);
+td=find(sz==numel(t),1,'first');
+if ~isempty(td)
+    order=[td,setdiff(1:ndims(v),td,'stable')];
+    v=permute(v,order);
+    v=reshape(v,numel(t),[]);
+elseif mod(numel(v),numel(t))==0
+    v=reshape(v,numel(t),[]);
+else
+    error('AEFC:SensorPilotWorkspaceShape', ...
+        'Signal %s has inconsistent time/data dimensions: time=%d, data_size=%s', ...
+        name,numel(t),mat2str(size(v)));
 end
 assert(size(v,1)==numel(t),'AEFC:SensorPilotWorkspaceShape', ...
     'Signal %s has inconsistent time/data dimensions: time=%d, data_size=%s', ...
