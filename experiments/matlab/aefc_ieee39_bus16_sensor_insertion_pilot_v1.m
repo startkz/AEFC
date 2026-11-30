@@ -254,7 +254,6 @@ end
 function x=safeParam(h,n)
 try,x=get_param(h,n);catch,x='';end
 end
-end
 % The ten generator speeds are existing generator-local Simulink measurement
 % outputs. Capture them through the dedicated native ten-speed mux, rather
 % than assuming they are leaves in the offline Simscape logging tree.
