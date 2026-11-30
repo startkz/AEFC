@@ -360,3 +360,215 @@ end
 function x=safeParam(h,n)
 try,x=get_param(h,n);catch,x='';end
 end
+,'tokens','once');
+    if ~isempty(tok)&&strcmp(unit,'A')
+     lineRows(end+1)=struct('path',[parent '/' key],'component','B16_to_B17', ...
+      'terminal',str2double(tok{1}),'unit',unit,'time_s',tt(:)', ...
+      'values_real',vr,'values_imag',vi); %#ok<AGROW>
+    end
+   end
+  end
+ end
+end
+% The ten generator speeds are existing generator-local Simulink measurement
+% outputs. Capture them through the dedicated native ten-speed mux, rather
+% than assuming they are leaves in the offline Simscape logging tree.
+genSeries=readWorkspaceSeries(out,'AEFC_NATIVE_GEN_ALL_10');
+genKeys={'Gen1@Bus39','Gen2@Bus31','Gen3@Bus32','Gen4@Bus33','Gen5@Bus34', ...
+         'Gen6@Bus35','Gen7@Bus36','Gen8@Bus37','Gen9@Bus38','Gen10@Bus30'};
+assert(size(genSeries.values_real,2)==10,'AEFC:SensorPilotSpeedChannels', ...
+    'Expected ten generator speed channels from AEFC_NATIVE_GEN_ALL_10, got %d', ...
+    size(genSeries.values_real,2));
+speedRows=struct('path',{},'generator',{},'unit',{},'time_s',{},'values_real',{},'values_imag',{});
+for g=1:10
+ speedRows(g)=struct('path',sprintf('AEFC_NATIVE_GEN_ALL_10(:,%d)',g), ...
+  'generator',genKeys{g},'unit','1','time_s',genSeries.time_s, ...
+  'values_real',genSeries.values_real(:,g),'values_imag',genSeries.values_imag(:,g)); %#ok<AGROW>
+end
+assert(numel(busRows)==41,'AEFC:SensorPilotBusCoverage','Expected 41 bus Vt series, got %d',numel(busRows));
+assert(numel(speedRows)==10,'AEFC:SensorPilotSpeedCoverage','Expected 10 generator speed series, got %d',numel(speedRows));
+assert(numel(lineRows)==2,'AEFC:SensorPilotLineCoverage','Expected two B16-B17 terminal current series, got %d',numel(lineRows));
+info=struct();
+info.model=model;info.release='MATLAB R2024b';info.method='AEFC-Full';info.seed=80;
+info.fault_start_s=5.0;info.fault_duration_s=0.1;info.stop_time_s=double(p.stop_time_s);
+info.sensor_topology=struct('bus_voltage_sensor','Line Voltage Sensor (Three-Phase)', ...
+ 'bus_voltage_sensor_physical_port','LConn1','bus_voltage_sensor_ps_output','RConn1', ...
+ 'current_sensor','Current Sensor (Three-Phase)','current_sensor_series_ports',{{'LConn1','RConn2'}}, ...
+ 'current_sensor_ps_output','RConn1','current_sensor_inserted_between', ...
+ 'Bus16_1/RConn1 and B16 to B17/LConn1');
+info.converter_output_units=struct('voltage',safeParam(vConv,'OutputSignalUnit'), ...
+ 'current',safeParam(iConv,'OutputSignalUnit'));
+info.sensor_voltage_series=sensorV;info.sensor_current_series=sensorI;
+info.bus_voltage_series=busRows;info.generator_speed_series=speedRows;
+info.line_terminal_current_series=lineRows;
+info.simscape_nodes_visited=visited;
+info.interpretation=['Single-point sensor insertion pilot. Sensor outputs are compared to offline Simscape logs ' ...
+ 'and the no-sensor ten-seed baseline in an independent audit. This is not a full-grid sensor or safety certificate.'];
+outDir=fullfile(repo,'results','ieee39_safety_mapping');if ~exist(outDir,'dir'),mkdir(outDir);end
+fp=fullfile(outDir,'native_ieee39_bus16_sensor_insertion_pilot_v1.json');
+fid=fopen(fp,'w');assert(fid>0,'AEFC:SensorPilotIO','Cannot write sensor pilot artifact');
+fwrite(fid,jsonencode(info,'PrettyPrint',true),'char');fwrite(fid,sprintf('\n'),'char');fclose(fid);
+fprintf('Sensor insertion pilot captured: %d bus Vt, %d generator speeds, %d line current series.\n', ...
+ numel(busRows),numel(speedRows),numel(lineRows));
+try,set_param(model,'FastRestart','off');catch,end
+try,close_system(model,0);catch,end
+end
+
+function s=readWorkspaceSeries(out,name)
+x=out.get(name);t=[];v=[];
+if isa(x,'timeseries')
+ t=double(x.Time(:));v=double(x.Data);
+elseif isstruct(x)&&isfield(x,'time')&&isfield(x,'signals')
+ t=double(x.time(:));sig=x.signals;
+ if numel(sig)==1
+  v=double(sig.values);
+ else
+  cols=cell(1,numel(sig));
+  for k=1:numel(sig),cols{k}=double(sig(k).values);end
+  v=cat(2,cols{:});
+ end
+else
+ error('AEFC:SensorPilotWorkspace','Unsupported workspace signal type %s',class(x));
+end
+% Simulink Structure With Time may store vector-valued signals as
+% N-by-1-by-C, 1-by-N-by-C, or C-by-N. Move the dimension matching the
+% time vector to the leading dimension, then flatten all channel dimensions.
+sz=size(v);
+td=find(sz==numel(t),1,'first');
+if ~isempty(td)
+    order=[td,setdiff(1:ndims(v),td,'stable')];
+    v=permute(v,order);
+    v=reshape(v,numel(t),[]);
+elseif mod(numel(v),numel(t))==0
+    v=reshape(v,numel(t),[]);
+else
+    error('AEFC:SensorPilotWorkspaceShape', ...
+        'Signal %s has inconsistent time/data dimensions: time=%d, data_size=%s', ...
+        name,numel(t),mat2str(size(v)));
+end
+assert(size(v,1)==numel(t),'AEFC:SensorPilotWorkspaceShape', ...
+    'Signal %s has inconsistent time/data dimensions: time=%d, data_size=%s', ...
+    name,numel(t),mat2str(size(v)));
+s=struct('time_s',t(:)','values_real',real(v),'values_imag',imag(v),'class',class(x));
+end
+function tf=faultConnectedToBus(fault,busPath)
+tf=false;
+try
+ pc=get_param(fault,'PortConnectivity');
+ busHandle=get_param(busPath,'Handle');
+ for k=1:numel(pc)
+  hs=[pc(k).SrcBlock(:);pc(k).DstBlock(:)];
+  if any(hs==busHandle),tf=true;return;end
+ end
+catch
+end
+end
+function x=safeParam(h,n)
+try,x=get_param(h,n);catch,x='';end
+end
+,'tokens','once');
+    if ~isempty(tok)&&strcmp(unit,'A')
+     lineRows(end+1)=struct('path',[parent '/' key],'component','B16 to B17', ...
+      'terminal',str2double(tok{1}),'unit',unit,'time_s',tt(:)', ...
+      'values_real',vr,'values_imag',vi); %#ok<AGROW>
+    end
+   end
+  end
+ end
+end
+% The ten generator speeds are existing generator-local Simulink measurement
+% outputs. Capture them through the dedicated native ten-speed mux, rather
+% than assuming they are leaves in the offline Simscape logging tree.
+genSeries=readWorkspaceSeries(out,'AEFC_NATIVE_GEN_ALL_10');
+genKeys={'Gen1@Bus39','Gen2@Bus31','Gen3@Bus32','Gen4@Bus33','Gen5@Bus34', ...
+         'Gen6@Bus35','Gen7@Bus36','Gen8@Bus37','Gen9@Bus38','Gen10@Bus30'};
+assert(size(genSeries.values_real,2)==10,'AEFC:SensorPilotSpeedChannels', ...
+    'Expected ten generator speed channels from AEFC_NATIVE_GEN_ALL_10, got %d', ...
+    size(genSeries.values_real,2));
+speedRows=struct('path',{},'generator',{},'unit',{},'time_s',{},'values_real',{},'values_imag',{});
+for g=1:10
+ speedRows(g)=struct('path',sprintf('AEFC_NATIVE_GEN_ALL_10(:,%d)',g), ...
+  'generator',genKeys{g},'unit','1','time_s',genSeries.time_s, ...
+  'values_real',genSeries.values_real(:,g),'values_imag',genSeries.values_imag(:,g)); %#ok<AGROW>
+end
+assert(numel(busRows)==41,'AEFC:SensorPilotBusCoverage','Expected 41 bus Vt series, got %d',numel(busRows));
+assert(numel(speedRows)==10,'AEFC:SensorPilotSpeedCoverage','Expected 10 generator speed series, got %d',numel(speedRows));
+assert(numel(lineRows)==2,'AEFC:SensorPilotLineCoverage','Expected two B16-B17 terminal current series, got %d',numel(lineRows));
+info=struct();
+info.model=model;info.release='MATLAB R2024b';info.method='AEFC-Full';info.seed=80;
+info.fault_start_s=5.0;info.fault_duration_s=0.1;info.stop_time_s=double(p.stop_time_s);
+info.sensor_topology=struct('bus_voltage_sensor','Line Voltage Sensor (Three-Phase)', ...
+ 'bus_voltage_sensor_physical_port','LConn1','bus_voltage_sensor_ps_output','RConn1', ...
+ 'current_sensor','Current Sensor (Three-Phase)','current_sensor_series_ports',{{'LConn1','RConn2'}}, ...
+ 'current_sensor_ps_output','RConn1','current_sensor_inserted_between', ...
+ 'Bus16_1/RConn1 and B16 to B17/LConn1');
+info.converter_output_units=struct('voltage',safeParam(vConv,'OutputSignalUnit'), ...
+ 'current',safeParam(iConv,'OutputSignalUnit'));
+info.sensor_voltage_series=sensorV;info.sensor_current_series=sensorI;
+info.bus_voltage_series=busRows;info.generator_speed_series=speedRows;
+info.line_terminal_current_series=lineRows;
+info.simscape_nodes_visited=visited;
+info.interpretation=['Single-point sensor insertion pilot. Sensor outputs are compared to offline Simscape logs ' ...
+ 'and the no-sensor ten-seed baseline in an independent audit. This is not a full-grid sensor or safety certificate.'];
+outDir=fullfile(repo,'results','ieee39_safety_mapping');if ~exist(outDir,'dir'),mkdir(outDir);end
+fp=fullfile(outDir,'native_ieee39_bus16_sensor_insertion_pilot_v1.json');
+fid=fopen(fp,'w');assert(fid>0,'AEFC:SensorPilotIO','Cannot write sensor pilot artifact');
+fwrite(fid,jsonencode(info,'PrettyPrint',true),'char');fwrite(fid,sprintf('\n'),'char');fclose(fid);
+fprintf('Sensor insertion pilot captured: %d bus Vt, %d generator speeds, %d line current series.\n', ...
+ numel(busRows),numel(speedRows),numel(lineRows));
+try,set_param(model,'FastRestart','off');catch,end
+try,close_system(model,0);catch,end
+end
+
+function s=readWorkspaceSeries(out,name)
+x=out.get(name);t=[];v=[];
+if isa(x,'timeseries')
+ t=double(x.Time(:));v=double(x.Data);
+elseif isstruct(x)&&isfield(x,'time')&&isfield(x,'signals')
+ t=double(x.time(:));sig=x.signals;
+ if numel(sig)==1
+  v=double(sig.values);
+ else
+  cols=cell(1,numel(sig));
+  for k=1:numel(sig),cols{k}=double(sig(k).values);end
+  v=cat(2,cols{:});
+ end
+else
+ error('AEFC:SensorPilotWorkspace','Unsupported workspace signal type %s',class(x));
+end
+% Simulink Structure With Time may store vector-valued signals as
+% N-by-1-by-C, 1-by-N-by-C, or C-by-N. Move the dimension matching the
+% time vector to the leading dimension, then flatten all channel dimensions.
+sz=size(v);
+td=find(sz==numel(t),1,'first');
+if ~isempty(td)
+    order=[td,setdiff(1:ndims(v),td,'stable')];
+    v=permute(v,order);
+    v=reshape(v,numel(t),[]);
+elseif mod(numel(v),numel(t))==0
+    v=reshape(v,numel(t),[]);
+else
+    error('AEFC:SensorPilotWorkspaceShape', ...
+        'Signal %s has inconsistent time/data dimensions: time=%d, data_size=%s', ...
+        name,numel(t),mat2str(size(v)));
+end
+assert(size(v,1)==numel(t),'AEFC:SensorPilotWorkspaceShape', ...
+    'Signal %s has inconsistent time/data dimensions: time=%d, data_size=%s', ...
+    name,numel(t),mat2str(size(v)));
+s=struct('time_s',t(:)','values_real',real(v),'values_imag',imag(v),'class',class(x));
+end
+function tf=faultConnectedToBus(fault,busPath)
+tf=false;
+try
+ pc=get_param(fault,'PortConnectivity');
+ busHandle=get_param(busPath,'Handle');
+ for k=1:numel(pc)
+  hs=[pc(k).SrcBlock(:);pc(k).DstBlock(:)];
+  if any(hs==busHandle),tf=true;return;end
+ end
+catch
+end
+end
+function x=safeParam(h,n)
+try,x=get_param(h,n);catch,x='';end
+end
