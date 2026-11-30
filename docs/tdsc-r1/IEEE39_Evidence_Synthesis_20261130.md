@@ -154,3 +154,16 @@ P0 原生检查点实验由 [Run 39555085441](https://github.com/startkz/AEFC/ac
 2. 若单点 pilot 通过，只将结论限定为 Bus16 单点传感器路径和无明显植物扰动；不直接推广到全网 133 个目标。
 3. 若需要统计意义上的物理恢复增益，必须另行预注册具有独立物理初始条件/扰动的配对方案；已使用的 80–89 不再作为独立物理样本。
 4. 在全网传感器、误差界、完整状态估计、热限和采样间可达性证据齐备前，promotion gate 保持 BLOCKED。
+
+
+## 10. 先前六方法短 pilot 与 Pref 压力 pilot 的解释
+
+### 10.1 六方法短 pilot
+
+冻结原始工件的六方法短 pilot 共 24 个 episode、4,344 个采样点，覆盖 AEFC-Full、Supervisor-only、RobustAgg、AEFC-no-PATBU、AEFC-no-Gate 和 AEFC-no-TGOPA。所有方法均没有在攻击结束时离开预设恢复集，故真正暴露事件为 0，连续保持恢复事件为 0。该实验不能计算恢复时间收益，也不能用来支持六方法物理恢复排名。其 strict 子集共 8 个 episode，拒绝新增 Pref 修正 1,448 个采样点，额外 Pref 释放为 0，但同样没有恢复集暴露。
+
+### 10.2 32-case 持续 Pref 压力 pilot
+
+[Run 45920180021](https://github.com/startkz/AEFC/actions/runs/45920180021) 共 32 个 episode，覆盖四个攻击幅度（0.024、0.06、0.12、0.24）、physical/joint 两种场景、两种方法和种子 0、1。所有 episode 在攻击停止时均未暴露，严格恢复事件为 0；十台发电机最大归一化转速偏差为 0.1695，低于 0.25 恢复阈值。该试验验证了所选 Pref 压力输入路径，但没有形成可用于恢复时间比较的物理失稳样本。
+
+上述两项探索性 pilot 与 Bus16 三相短路不同，不能与 Bus16 故障结果合并统计。
