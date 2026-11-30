@@ -148,7 +148,7 @@ while head<=numel(stack)&&visited<maxNodes
       'unit',unit,'time_s',tt(:)','values_real',vr,'values_imag',vi); %#ok<AGROW>
      continue
     end
-    tok=regexp(parent,'/Grid/B16_to_B17/phase_splitter([12])/I/instantaneous
+    tok=regexp(parent,'/Grid/B16_to_B17/phase_splitter([12])/I/instantaneous$','tokens','once');
     if ~isempty(tok)&&strcmp(unit,'A')
      lineRows(end+1)=struct('path',[parent '/' key],'component','B16_to_B17', ...
       'terminal',str2double(tok{1}),'unit',unit,'time_s',tt(:)', ...
