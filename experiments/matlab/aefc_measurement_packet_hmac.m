@@ -10,7 +10,10 @@ assert(~isempty(contractId) && ~contains(contractId,'|') && ~contains(contractId
     'AEFC:HMACContract','Invalid or delimiter-containing contract ID');
 ids=toCellText(packet.channel_id);src=toCellText(packet.source_id);cal=toCellText(packet.calibration_id);
 v=double(packet.value(:));t=double(packet.timestamp_s(:));q=double(packet.sequence(:));
-ok=logical(packet.valid(:));n=numel(ids);
+validRaw=double(packet.valid(:));n=numel(ids);
+assert(numel(validRaw)==n && all(isfinite(validRaw)) && ...
+    all(validRaw==0 | validRaw==1),'AEFC:HMACValidity','Validity flags must be finite binary values');
+ok=logical(validRaw);
 assert(n>0 && numel(src)==n && numel(cal)==n && numel(v)==n && ...
     numel(t)==n && numel(q)==n && numel(ok)==n,'AEFC:HMACShape','Packet channel fields have inconsistent lengths');
 assert(all(isfinite(v)) && all(isfinite(t)) && all(isfinite(q)) && ...
