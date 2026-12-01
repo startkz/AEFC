@@ -8,6 +8,8 @@ on:
       - 'experiments/audit/aefc_ieee39_fullstate_gate_recheck_v1.py'
       - 'analysis/audit_ieee39_fullstate_gate.py'
       - 'configs/ieee39_fullstate_certification_requirements.json'
+      - 'configs/ieee39_trusted_measurement_contract_v1.json'
+      - 'tests/test_ieee39_fullstate_gate.py'
       - 'results/ieee39_r2024b/interface_mapping.json'
 permissions:
   contents: read
@@ -19,6 +21,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Run fail-closed promotion gate unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m unittest tests.test_ieee39_fullstate_gate
       - name: Recheck complete IEEE39 safety and physical recovery promotion gate
         shell: bash
         run: |
@@ -31,5 +38,6 @@ jobs:
           path: |
             results/ieee39_safety_mapping/fullstate_gate_recheck_v1.json
             experiments/audit/aefc_ieee39_fullstate_gate_recheck_v1.py
+            configs/ieee39_trusted_measurement_contract_v1.json
           if-no-files-found: error
           retention-days: 90
