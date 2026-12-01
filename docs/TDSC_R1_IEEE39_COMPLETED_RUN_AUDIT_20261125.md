@@ -310,9 +310,38 @@ The rank-aware rerun [45930232661](https://github.com/startkz/AEFC/actions/runs/
 - [Run 45932082411](https://github.com/startkz/AEFC/actions/runs/45932082411) confirms ten rotor-angle, ten rotor-speed and ten generator-terminal-voltage signal candidates; the controller still receives four speed channels only. [Run 45955976199](https://github.com/startkz/AEFC/actions/runs/45955976199) verifies the per-generator Bus Creator input order as rotor velocity, terminal voltage, and rotor electrical angle. The Measurements sink selects only mGenX.w and mGenX.Vt; the third angle signal is not selected. The 30-dimensional runtime bus was captured at [Run 45933102123](https://github.com/startkz/AEFC/actions/runs/45933102123), but its flattened channel order and the rotor-angle Bus Element identifier remain unverified.
 - [Run 45932871101](https://github.com/startkz/AEFC/actions/runs/45932871101) confirms native three-phase sensor PS-output ports can connect to PS-Simulink Converter. This is library compatibility only, not proof of network sensor insertion.
 - The full-grid sensor insertion plan [Run 45955400747](https://github.com/startkz/AEFC/actions/runs/45955400747) identifies 133 sensor targets: 41 bus voltages, 68 line terminal currents, and 24 transformer winding currents. Sixty-five line endpoints and all 24 transformer endpoints are single-component ports; three line endpoints need special composite-node handling. B16–B17 can use branch-specific insertion while preserving the fault branch; B19–B16 and B25–B26 require internal terminal sensing or a verified multi-edge isolation strategy.
-- The first Bus16 sensor-insertion attempt [Run 45953868950](https://github.com/startkz/AEFC/actions/runs/45953868950) failed on the composite line-set assumption. [Run 45954949162](https://github.com/startkz/AEFC/actions/runs/45954949162) exposed MATLAB invalid-array-indexing syntax; [Run 45955471023](https://github.com/startkz/AEFC/actions/runs/45955471023) then exposed that delete_line(sys,srcPort,dstPort) rejects this branched conserving-port line as an invalid specifier. The current rerun [Run 45956291421](https://github.com/startkz/AEFC/actions/runs/45956291421) deletes only the verified child line handle and is queued.
+- The Bus16 single-point sensor insertion pilot has now passed twice: [Run 46380232349](https://github.com/startkz/AEFC/actions/runs/46380232349) and repeat [Run 46379977111](https://github.com/startkz/AEFC/actions/runs/46379977111). One three-phase voltage sensor is connected at Bus16_1 and one three-phase current sensor is inserted in series at B16–B17 terminal 1 while preserving the fault branch. The voltage-sensor envelope matches native Bus16 Vt with maximum relative error 4.44e-16; the current sensor matches native three-phase line current with maximum absolute error 9.09e-13 A and normalized error 1.57e-16. Across all 41 bus-voltage sections and 10 generator-speed channels, sensor insertion changes the plant trajectories by at most 2.64e-13 p.u. and 3.67e-14 p.u., respectively. The sensor outputs are routed to To Workspace, not to AEFCNativeController. This is a single-point measurement-path and non-perturbation validation, not full-grid coverage, sensor-integrity proof, or a safety certificate.
 - The full-state promotion gate was rerun at [Run 45954777797](https://github.com/startkz/AEFC/actions/runs/45954777797): **BLOCKED**, with 18 material blockers, including no full-state observer coverage/error bound, no complete state-measurement map, no validated sampled or intersample reachable tube, uncertified emergency backup control, and no independent six-method physical recovery holdout.
 - The online controller source passed a static oracle-independence audit at [Run 45955789106](https://github.com/startkz/AEFC/actions/runs/45955789106): no cleanBelief, attack-identity truth, true-state, or offline Simscape-log dependency was found. The interface remains four physical speed channels plus a 67-field received packet; strict mode defaults to fail-closed and still requires the full-state certificate.
 - The gate was rerun after the sensor plan/configuration update at [Run 45955567123](https://github.com/startkz/AEFC/actions/runs/45955567123): workflow success, decision **BLOCKED**, 18 material predicates still open.
 
-The next implementation step remains the Bus16 sensor pilot. Only after routed sensor outputs match native logs and the plant trajectory remains unchanged should the instrumentation be generalized to 41 bus sections, 68 line terminals and 24 transformer windings. Full IEEE39 execution-safety certification remains **BLOCKED**.
+The Bus16 single-point sensor pilot is complete. Do not treat it as authorization to roll out all 133 sensor blocks: first resolve the B19–B16 and B25–B26 composite-node insertion strategy, specify sensor error/integrity bounds, and define how the measurements enter an independent monitor. Full IEEE39 execution-safety certification remains **BLOCKED**.
+
+
+## 12. 2026-12-01 addendum — Bus16 paired pilot and sensor insertion
+
+### 12.1 Frozen Bus16 fault pilot, seeds 0–1
+
+[Run 45920175235](https://github.com/startkz/AEFC/actions/runs/45920175235) compared AEFC-Full and Supervisor-only under the same native Bus16_1 three-phase fault, seed 0 and seed 1, and the preregistered 5% voltage / 0.25 normalized-speed / 20-sample recovery predicate.
+
+- Both method pairs were exposed during the 5.0–5.1 s fault window and both recovered after fault clearance.
+- Maximum Bus16-relative voltage deviation was 0.9999442; maximum normalized generator-speed deviation was 0.446705.
+- Maximum B16–B17 current during the fault was 7115.17 A; fault-current peak was 18135.78 A.
+- Both methods had 0 added Pref correction, 0 execution releases, and 0 backup actions. AEFC-Full had 470 supervisor-authorized samples but no release; Supervisor-only remained closed for 481 samples.
+- Both methods recovered 2.08333 s after fault clearance.
+
+This closes the Bus16 recovery-set exposure pilot and the same-condition method comparison. It does not establish an AEFC-specific recovery effect because strict execution remained fail-closed and neither method changed plant actuation.
+
+### 12.2 Seeds 80–89 replay is reproducibility evidence, not independent physical inference
+
+[Run 45924335524](https://github.com/startkz/AEFC/actions/runs/45924335524) completed 20 episodes across AEFC-Full and Supervisor-only for seeds 80–89. All 20 episodes were exposed and recovered; all had zero added Pref correction, zero execution release, and zero backup action. The paired method-trajectory maximum difference and cross-seed physical-trajectory maximum difference were both zero. The audit explicitly records no seed-driven physical perturbation and no independent physical seed samples.
+
+Accordingly, the 80–89 replay confirms repeatability of the frozen fault and recovery predicate. It must not be presented as ten independent physical samples or used to claim an AEFC recovery-effect estimate.
+
+### 12.3 Current online measurement port audit
+
+The corrected validator [Run 46552840346](https://github.com/startkz/AEFC/actions/runs/46552840346) passes the native port inventory: 41 Busbar blocks, 34 line blocks, 12 transformer blocks; 70 PS-Simulink converters are all inside Generators and none inside Grid; ten rotor-angle, ten rotor-speed, and ten terminal-voltage signal candidates exist. Busbar, line, and transformer blocks expose zero Simulink signal-output ports. AEFCNativeController still receives four rotor-speed channels only; all bus-voltage and branch-current Simscape series remain offline logs.
+
+### 12.4 Promotion gate
+
+The latest full-state gate recheck [Run 45956318729](https://github.com/startkz/AEFC/actions/runs/45956318729) remains **BLOCKED** with 18 material requirements, including full-state observer coverage/error bounds, all-state measurement mapping, sampled and intersample reachability, emergency backup-control feasibility, and an independent six-method recovery holdout. A single Bus16 sensor pair does not close these requirements.
