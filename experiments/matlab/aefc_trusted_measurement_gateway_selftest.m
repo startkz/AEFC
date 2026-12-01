@@ -43,6 +43,9 @@ assert(dd.status==-15 && isequaln(st,state2));
 pBad=makePacket(contract,[1.0006;1.022;100.6],[1.04;1.04;1.04],[3;3;3],[true;false;true],key);
 [~,st,dd]=aefc_trusted_measurement_gateway(pBad,state2,contract,1.04,key);
 assert(dd.status==-14 && isequaln(st,state2));
+pBad=p2;pBad.valid(1)=NaN;
+[~,st,dd]=aefc_trusted_measurement_gateway(pBad,state2,contract,1.02,key);
+assert(dd.status==-11 && isequaln(st,state2));
 pBad=makePacket(contract,[1.0006;1.022;100.6],[1.04;1.04;1.04],[3;3;3],true(3,1),key);
 pBad.source_id{1}='UNEXPECTED-SOURCE';pBad.auth_tag=aefc_measurement_packet_hmac(pBad,key);
 [~,st,dd]=aefc_trusted_measurement_gateway(pBad,state2,contract,1.04,key);
@@ -64,6 +67,9 @@ assert(dd.status==-19 && isequaln(st,state2));
 
 % Contract gaps and channel-map errors must fail closed.
 cBad=contract;cBad.sensor_error_bounds_verified=false;
+[~,st,dd]=aefc_trusted_measurement_gateway(p2,state2,cBad,1.02,key);
+assert(dd.status==-10 && isequaln(st,state2));
+cBad=contract;cBad.max_future_skew_s=[];
 [~,st,dd]=aefc_trusted_measurement_gateway(p2,state2,cBad,1.02,key);
 assert(dd.status==-10 && isequaln(st,state2));
 pMissing=p2;pMissing.channel_id=pMissing.channel_id(1:2);
