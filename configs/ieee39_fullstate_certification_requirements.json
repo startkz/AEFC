@@ -48,7 +48,14 @@
     "certified_initial_state_set": null,
     "error_bound_proof": null,
     "coverage_verified": false,
-    "state_constraints_source": null
+    "state_constraints_source": null,
+    "trusted_measurement_gateway_verified": false,
+    "source_mapping_verified": false,
+    "unit_mapping_verified": false,
+    "sensor_calibration_verified": false,
+    "sensor_error_bounds_verified": false,
+    "sensor_integrity_verified": false,
+    "time_sync_verified": false
   },
   "sampled_reachable_tube": {
     "complete_network_discrete_dynamics": null,
@@ -67,7 +74,11 @@
     "emergency_actuator_authority_verified": false,
     "fallback_reachable_set_feasible": false,
     "deadline_and_solver_timeout_verified": false,
-    "original_governors_independently_certified": false
+    "original_governors_independently_certified": false,
+    "backup_policy_verified": false,
+    "backup_policy_independent": false,
+    "backup_policy_type": "zero_incremental_pref",
+    "zero_incremental_pref_is_only_permitted_candidate_until_governors_certified": true
   },
   "manuscript_promotion_gate": {
     "full_state_execution_safety_certified": false,
@@ -426,7 +437,17 @@
       "NO_HASH_PINNED_NATIVE_FULLSTATE_MODEL_ARTIFACT",
       "NO_INDEPENDENT_SIX_METHOD_RECOVERY_HOLDOUT"
     ],
-    "interpretation": "The gate script completed successfully, but the decision remains BLOCKED with 18 material requirements. The Bus16 single-point sensor pilot and positive-sequence line parameter equivalence do not close full-state observer, error-bound, reachability, emergency-control, or independent recovery-holdout requirements."
+    "interpretation": "The gate script completed successfully, but the decision remains BLOCKED with 18 material requirements. The Bus16 single-point sensor pilot and positive-sequence line parameter equivalence do not close full-state observer, error-bound, reachability, emergency-control, or independent recovery-holdout requirements.",
+    "additional_trusted_chain_blockers": [
+      "TRUSTED_MEASUREMENT_GATEWAY_NOT_CONNECTED_TO_AEFC_NATIVE_CONTROLLER",
+      "GENERATOR_MEASUREMENT_RUNTIME_FIELD_ORDER_NOT_YET_VERIFIED",
+      "GENERATOR_MEASUREMENT_RUNTIME_UNITS_NOT_YET_VERIFIED",
+      "SENSOR_CALIBRATION_NOT_VERIFIED",
+      "SENSOR_ERROR_BOUNDS_NOT_VERIFIED",
+      "SENSOR_ORIGIN_AUTHENTICATION_AND_KEY_PROVISIONING_NOT_VERIFIED",
+      "ACTUATOR_MAP_AND_RATE_LIMITS_NOT_VERIFIED",
+      "INDEPENDENT_ZERO_INCREMENTAL_PREF_BACKUP_NOT_CERTIFIED"
+    ]
   },
   "online_sensor_insertion_pilot": {
     "source_run_id": 46380232349,
@@ -620,5 +641,46 @@
     "formal_AEFC_physical_recovery_gain_claim_permitted": false,
     "full_network_safety_certified": false,
     "interpretation": "The 80-89 replay confirms protocol execution and reproducibility. Since physical trajectories are identical across methods and seeds, the 20 episodes are not ten independent physical samples and cannot support an inferential AEFC recovery-effect claim."
+  },
+  "actuator_interface": {
+    "actuator_map_verified": false,
+    "actuator_limits_verified": false,
+    "original_pref_reference_mapping_verified": false,
+    "governor_rate_limit_mapping_verified": false,
+    "actuator_saturation_and_antiwindup_verified": false,
+    "source": "Native Simulink actuator and governor blocks; mapping and dynamic limits not yet independently audited."
+  },
+  "trusted_measurement_chain": {
+    "contract_version": "AEFC-IEEE39-TMC-1.0",
+    "implementation": {
+      "packet_integrity": "HMAC-SHA256 over canonical channel-ID-sorted payload",
+      "replay_protection": "per-channel monotonic sequence and timestamp memory",
+      "freshness": "per-channel max age, future skew, and cross-channel skew",
+      "calibration_identity": "per-channel calibration ID pinned in the measurement contract",
+      "uncertainty": "per-channel bounded interval [y-epsilon,y+epsilon]",
+      "physical_plausibility": "per-channel calibrated range and rate-of-change bounds",
+      "acceptance": "atomic all-channel acceptance; any failure rejects the complete snapshot",
+      "key_storage": "external secret provisioning; no key committed to repository"
+    },
+    "current_ieee39_status": {
+      "generator_measurement_channels": 30,
+      "bus16_voltage_channels": 3,
+      "b16_b17_current_channels": 3,
+      "total_mapped_candidate_channels": 36,
+      "generator_runtime_field_order_verified": false,
+      "generator_runtime_units_verified": false,
+      "bus16_sensor_reconciliation_verified": true,
+      "calibration_verified": false,
+      "error_bounds_verified": false,
+      "sensor_origin_authentication_verified": false,
+      "transport_hmac_code_implemented": true,
+      "replay_and_freshness_code_implemented": true,
+      "gateway_protocol_selftest_pending": true,
+      "gateway_connected_to_aefc_native_controller": false,
+      "full_network_state_coverage_verified": false,
+      "actuation_authorized": false
+    },
+    "full_network_coverage": false,
+    "promotion_rule": "A valid 36-channel measurement snapshot is a partial observed-state envelope only. It cannot authorize IEEE39-wide actuation until the complete nonlinear DAE state map, all safety predicates, actuator limits, sampled/intersample reachability, and independently verified backup behavior are established."
   }
 }
