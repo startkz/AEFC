@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import json
+import math
 from pathlib import Path
 
 src=Path("results/ieee39_safety_mapping/native_ieee39_generator_measurement_bus_named_runtime_probe_v3.json")
@@ -30,6 +31,28 @@ for g in range(10):
         )
 converter_complete=d["converter_output_units_complete"]
 unit_complete=d["unit_metadata_complete"]
+assert converter_complete and unit_complete
+semantic_units={"rotor_speed":"pu","terminal_voltage":"pu","rotor_electrical_angle":"rad"}
+theta_checks=[]
+for g in d["per_generator_channel_captures"]:
+    t=g["time_s"]
+    by_role={x["role"]:x for x in g["elements"]}
+    assert set(by_role)==set(roles)
+    w=by_role["rotor_speed"]["values"]
+    vt=by_role["terminal_voltage"]["values"]
+    theta=by_role["rotor_electrical_angle"]["values"]
+    assert all(x["unit"]=="1" for x in by_role.values())
+    assert 0.8 < sum(w)/len(w) < 1.2, (g["generator"],"speed baseline")
+    assert 0.8 < sum(vt)/len(vt) < 1.2, (g["generator"],"voltage baseline")
+    slopes=[(theta[i+1]-theta[i])/(t[i+1]-t[i]) for i in range(len(t)-1)]
+    slopes=sorted(slopes)
+    mid=len(slopes)//2
+    slope=slopes[mid] if len(slopes)%2 else 0.5*(slopes[mid-1]+slopes[mid])
+    freq=slope/(2*math.pi)
+    assert 59.5 <= freq <= 60.5, (g["generator"],freq)
+    theta_checks.append({"generator":g["generator"],"median_angle_slope_rad_s":slope,
+                         "equivalent_frequency_hz":freq})
+
 report={
  "status":"PASS_30_CHANNEL_SOURCE_ROLE_AND_BUS_COLUMN_MAP" if unit_complete else "PASS_30_CHANNEL_SOURCE_ROLE_AND_BUS_COLUMN_MAP_UNITS_PENDING",
  "generator_count":10,"channels_per_generator":3,"candidate_channel_count":30,
@@ -42,6 +65,13 @@ report={
  "converter_output_units_complete":converter_complete,
  "converter_output_unit_count":d["converter_output_unit_count"],
  "physical_source_units_verified":d["unit_resolution_count"],
+ "semantic_units":semantic_units,
+ "semantic_unit_evidence":{
+  "rotor_speed":"The source block is Rotor velocity, the Bus Creator signal is w, the source/output unit metadata is 1, and the runtime operating point is near 1 pu.",
+  "terminal_voltage":"The source block is Terminal voltage, the Bus Creator signal is Vt, the source/output unit metadata is 1, and the runtime operating point is near 1 pu.",
+  "rotor_electrical_angle":"The source block is Rotor electrical angle, the source/output unit metadata is 1 (dimensionless SI representation); its runtime slope corresponds to approximately 60 Hz, identifying the numeric angle as radians rather than degrees."
+ },
+ "theta_frequency_checks":theta_checks,
  "unit_metadata_complete":unit_complete,
  "channel_map":channels,
  "state_coverage":{
@@ -59,7 +89,7 @@ report={
  "controller_wiring_modified":d["controller_wiring_modified"],
  "sensor_integrity_verified":False,"sensor_error_bounds_verified":False,
  "full_network_safety_certified":False,
- "interpretation":"The 30 generator channels are mapped to their physical Simscape measurement source blocks and to unique columns in the original top-level generator bus. The converter output setting is recorded separately from the physical measurement-source unit. A converter Unit=1 parameter alone does not certify the underlying source unit or semantic scaling; source units remain pending unless independently exposed by the source block or a matching Simscape logging series. These channels cover generator-local speed, terminal voltage and rotor angle only. They are not all wired into the controller; only four speed channels are current online controller inputs. This is not a full IEEE39 state observer or safety certificate."
+ "interpretation":"The 30 generator channels are mapped to their physical measurement source blocks and unique original generator-bus columns. Both the source measurement block output_idx_unit and the PS-Simulink Converter Unit are explicitly 1 for all 30 channels. In the IEEE39 model, w and Vt are per-unit quantities; theta is numerically in radians, corroborated by its approximately 60-Hz electrical-angle slope. The channels cover generator-local speed, terminal voltage and rotor angle only; only four speed channels are currently connected to the native controller. This is not a full IEEE39 state observer or safety certificate."
 }
 dst.parent.mkdir(parents=True,exist_ok=True)
 dst.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
