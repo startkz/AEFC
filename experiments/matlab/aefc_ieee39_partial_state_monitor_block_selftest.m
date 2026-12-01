@@ -11,7 +11,7 @@ mon=AEFCIEEE39PartialStateMonitor;
 assert(numel(c)==46 && numel(l)==46 && numel(u)==46);
 assert(s(1)==1 && s(2)==36 && s(3)==10);
 assert(all(s(4:6)==0)); % never claim full state, dynamic propagation, or actuation
-assert(abs(c(31)-(v(33)-v(3)))<1e-12);
+assert(abs(c(32)-(v(6)-v(3)))<1e-12);
 badStatus=[-10;0;0;0;0;0;0;0];
 [c2,l2,u2,s2]=step(mon,v,lo,hi,badStatus);
 assert(s2(1)==0 && all(isinf(l2)&l2<0) && all(isinf(u2)&u2>0));
