@@ -15,8 +15,10 @@ classdef AEFCNativeController < matlab.System
 properties(Nontunable)
     ConfigPath = 'configs/ieee39_unpriv_r1.json'
     MappingPath = 'results/ieee39_r2024b/interface_mapping.json'
-    % Set true only after the controller's physical input is wired to the
-    % HMAC/freshness/calibration/error-bound gateway and that wiring is audited.
+end
+properties(Constant, Access=private)
+    % Immutable fail-closed guard: this class has no authenticated measurement
+    % input port yet. A future audited interface must replace this class contract.
     TrustedMeasurementInputConnected = false
 end
 properties

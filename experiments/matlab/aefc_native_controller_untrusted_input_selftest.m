@@ -3,7 +3,9 @@ function aefc_native_controller_untrusted_input_selftest
 % the trusted gateway is connected and the full-state certificate is valid.
 ctrl=AEFCNativeController;
 ctrl.ExploratoryMode=false;
-ctrl.TrustedMeasurementInputConnected=false;
+canOverride=true;
+try,ctrl.TrustedMeasurementInputConnected=true;catch,canOverride=false;end
+assert(~canOverride,'AEFC:ControllerTrustTest','The strict gateway guard must not be externally overrideable');
 ctrl.MethodCode=1;
 [u1,d1]=step(ctrl,zeros(4,1),zeros(67,1));
 [u2,d2]=step(ctrl,ones(4,1),ones(67,1));

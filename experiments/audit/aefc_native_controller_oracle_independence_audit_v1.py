@@ -30,7 +30,7 @@ assert re.search(r"function\s+\[uShield,diagOut\]\s*=\s*stepImpl\(obj,localPhysi
 assert re.search(r"numel\(zNative\)\s*==\s*4", ctrl)
 assert re.search(r"numel\(packet\)\s*==\s*67", ctrl)
 assert re.search(r"ExploratoryMode\s*=\s*false", ctrl)
-assert re.search(r"TrustedMeasurementInputConnected\s*=\s*false", ctrl)
+assert re.search(r"properties\s*\(\s*Constant\s*,\s*Access\s*=\s*private\s*\)\s*TrustedMeasurementInputConnected\s*=\s*false", ctrl, re.S)
 assert "aefc_native_certified_execution_step" in ctrl
 assert "aefc_trusted_measurement_gateway(" not in ctrl_code
 assert "if logical(obj.ExploratoryMode)" in ctrl_code
@@ -82,6 +82,7 @@ report = {
     "forbidden_attack_truth_and_offline_shadow_references": [],
     "exploratory_mode_default": False,
     "trusted_measurement_gateway_wired": False,
+    "trusted_gateway_guard_private_immutable": True,
     "strict_mode_fails_closed_until_gateway_is_wired": True,
     "strict_unconnected_gateway_output": "zero incremental Pref",
     "strict_mode_uses_full_state_certified_execution_step_when_ready": True,
@@ -101,7 +102,8 @@ report = {
         "Static source inspection only. The online controller has no cleanBelief, attack-identity label, "
         "true-state, or offline Simscape-log dependency. The HMAC/freshness/calibration gateway exists "
         "as a separately tested ingress module but is not yet wired into the controller; the current "
-        "physical controller input remains four rotor-speed channels. Strict mode therefore refuses "
+        "physical controller input remains four rotor-speed channels. The gateway guard is private and immutable, "
+        "so a model parameter cannot bypass the missing input port. Strict mode therefore refuses "
         "additional Pref corrections until a complete independently validated full-state certificate exists. "
         "This audit does not establish physical safety."
     ),
