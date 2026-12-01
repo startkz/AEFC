@@ -45,7 +45,7 @@ for k=1:numel(neededPacket)
         diag.status=-11;diag.reason=['missing packet field: ' neededPacket{k}];return;
     end
 end
-if ~isscalar(now_s) || ~isfinite(now_s) || ~isnumeric(now_s)
+if ~isnumeric(now_s) || ~isscalar(now_s) || ~isfinite(now_s)
     diag.status=-11;diag.reason='invalid receiver time';return;
 end
 try
@@ -55,10 +55,10 @@ catch
     diag.status=-11;diag.reason='invalid packet text fields';return;
 end
 v=double(packet.value(:));ts=double(packet.timestamp_s(:));seq=double(packet.sequence(:));
-valid=logical(packet.valid(:));
+validRaw=double(packet.valid(:));
 if numel(ids)~=n || numel(unique(ids))~=n || numel(src)~=n || ...
         numel(cal)~=n || numel(v)~=n || numel(ts)~=n || ...
-        numel(seq)~=n || numel(valid)~=n
+        numel(seq)~=n || numel(validRaw)~=n
     diag.status=-11;diag.reason='packet channel count, uniqueness, or vector dimensions mismatch';return;
 end
 contractIds=cell(n,1);order=zeros(n,1);
@@ -78,9 +78,11 @@ end
 v=v(order);ts=ts(order);seq=seq(order);valid=valid(order);
 src=src(order);cal=cal(order);
 if any(~isfinite(v)) || any(~isfinite(ts)) || any(~isfinite(seq)) || ...
-        any(seq<0) || any(seq~=floor(seq))
-    diag.status=-11;diag.reason='nonfinite values, timestamps, or invalid sequence numbers';return;
+        any(seq<0) || any(seq~=floor(seq)) || ...
+        any(~isfinite(validRaw)) || any(validRaw~=0 & validRaw~=1)
+    diag.status=-11;diag.reason='nonfinite values/timestamps, invalid sequence, or non-binary validity flag';return;
 end
+valid=logical(validRaw);
 if isempty(authKey)
     diag.status=-13;diag.reason='no externally provisioned HMAC key';return;
 end
@@ -134,7 +136,10 @@ if any(v<plausLo | v>plausHi)
     diag.rejected_channel_index=i;diag.rejected_channel_id=contractIds{i};return;
 end
 if ~isfield(contract,'max_future_skew_s') || ~isfield(contract,'max_channel_skew_s') || ...
-        ~isfinite(contract.max_future_skew_s) || ~isfinite(contract.max_channel_skew_s) || ...
+        ~isnumeric(contract.max_future_skew_s) || ~isscalar(contract.max_future_skew_s) || ...
+        ~isfinite(contract.max_future_skew_s) || ...
+        ~isnumeric(contract.max_channel_skew_s) || ~isscalar(contract.max_channel_skew_s) || ...
+        ~isfinite(contract.max_channel_skew_s) || ...
         contract.max_future_skew_s<0 || contract.max_channel_skew_s<0
     diag.status=-10;diag.reason='missing time-synchronization bounds';return;
 end
