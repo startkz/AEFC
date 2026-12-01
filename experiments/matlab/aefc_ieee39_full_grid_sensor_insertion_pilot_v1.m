@@ -42,7 +42,7 @@ currentTargets={};pendingCompositeTargets={};
 for q=1:numel(allCurrentTargets)
  t=allCurrentTargets{q};
  if isfield(t,'composite_bus_port')&&logical(t.composite_bus_port)&& ...
-    ~strcmp(char(t.component),'B16 to B17')
+    ~strcmp(normalName(char(t.component)),'b16tob17')
   pendingCompositeTargets{end+1}=t; %#ok<AGROW>
  else
   currentTargets{end+1}=t; %#ok<AGROW>
@@ -244,8 +244,9 @@ save(fullfile(outDir,'full_grid_sensor_insertion_results.mat'), ...
  'voltageMatchRows','currentMatchRows','-v7.3');
 directMatches=sum([currentMatchRows(~[currentMatchRows.composite]).matched]);
 compositeCount=sum([currentMatchRows.composite]);
-insertedLineCount=sum(~startsWith({currentRecords.component},'TF '));
-insertedTransformerCount=sum(startsWith({currentRecords.component},'TF '));
+isTransformer=cellfun(@(x)startsWith(normalName(x),'tf'),{currentRecords.component});
+insertedLineCount=sum(~isTransformer);
+insertedTransformerCount=sum(isTransformer);
 voltageMatches=sum([voltageMatchRows.matched]);
 audit=struct();
 audit.experiment_id='IEEE39-FULL-GRID-SENSOR-INSERTION-PILOT-V1';
