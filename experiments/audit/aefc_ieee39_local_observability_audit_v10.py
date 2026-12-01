@@ -5,6 +5,8 @@ from pathlib import Path
 p=Path("results/ieee39_safety_mapping/native_local_observability_probe_v10.json")
 d=json.loads(p.read_text(encoding="utf-8"))
 assert d["status"]=="DIAGNOSTIC_ATTEMPTS_COMPLETED", d
+assert d["input_definition"].startswith("AEFC_NATIVE_CONTROLLER output port 1"), d["input_definition"]
+assert d["linearization_actuation_inputs"]==4
 attempts=d.get("attempts",[])
 assert len(attempts)==2, len(attempts)
 for a in attempts:
@@ -23,7 +25,7 @@ report={
  "index_one_DAE_validated":False,
  "bounded_nonlinear_model_residual_verified":False,
  "guaranteed_intersample_tube":False,
- "interpretation":"This compares local linearized observability of the existing 4 online speed channels, 10 generator speed outputs, and all 30 native generator measurement outputs. Rank is reported under several numerical thresholds and after column normalization because raw observability matrices are ill-conditioned. No global nonlinear DAE observability, bounded-error state estimate, full network coverage, or safety certificate is inferred."
+ "interpretation":"This compares local linearized observability of the plant when the four controller correction outputs are cut and treated as exogenous actuator-side inputs, using the existing 4 online speed channels, 10 generator speed outputs, and all 30 native generator measurement outputs. Rank is reported under several numerical thresholds and after column normalization because raw observability matrices are ill-conditioned. The state-space realization includes Simulink/Simscape realization states and varies with operating point. No global nonlinear DAE observability, bounded-error state estimate, full network coverage, or safety certificate is inferred."
 }
 out=Path("results/ieee39_safety_mapping/local_observability_audit_v10.json")
 out.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
