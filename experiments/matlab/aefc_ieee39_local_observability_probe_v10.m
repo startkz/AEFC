@@ -55,7 +55,8 @@ try
   for tix=1:numel(times)
    e=struct('time_s',times(tix),'status','NOT_RUN','error_id','','error_message','', ...
     'state_dimension',0,'input_dimension',0,'output_dimension',0, ...
-    'finite_linearization',false,'channel_groups',struct([]));
+    'finite_linearization',false,'state_names',{{}},'output_names',{{}}, ...
+    'channel_groups',{{}});
    try
     ss=linearize(model,io,times(tix));
     [A,B,C,D]=ssdata(ss);
