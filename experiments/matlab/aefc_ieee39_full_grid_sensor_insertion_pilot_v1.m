@@ -163,22 +163,10 @@ for i=1:numel(currentInfo)
   handles=t.composite_bus_port_handles;
   assert(numel(handles)==2&&portPairConnected(handles(1),handles(2)), ...
    'AEFC:FGCompositeTieBefore','Split-bus tie is not intact before sensor insertion');
-  for k=1:numel(handles)
-   if portPairConnected(handles(k),t.component_port_handle)
-    disconnectPhysicalPortPair(grid,handles(k),t.component_port_handle);
-   end
-  end
+  disconnectCompositeEndpoint(grid,handles,t.component_port_handle);
   assert(~portPairConnected(handles(1),t.component_port_handle)&& ...
    ~portPairConnected(handles(2),t.component_port_handle), ...
    'AEFC:FGCompositeBypass','A direct busbar-to-line bypass remains after isolation');
-  % Some Simulink connection-line representations delete the whole three-port
-  % connection set when a branch is removed. Restore only the original busbar
-  % tie if that happened; never reconnect the line terminal around the sensor.
-  if ~portPairConnected(handles(1),handles(2))
-   add_line(grid,handles(1),handles(2),'autorouting','on');
-  end
-  assert(portPairConnected(handles(1),handles(2)), ...
-   'AEFC:FGCompositeTieAfter','The original split-bus tie was not preserved/restored');
   % The two busbar sections remain one common node. Attach the sensor once
   % to the planned primary port; the secondary section stays on the busbar tie.
   add_line(grid,t.bus_port_handle,iph.LConn(1),'autorouting','on');
@@ -253,9 +241,9 @@ for i=1:41
   'native_unit',native.unit,'matched',er<=0.02);
 end
 
-% Validate inserted branch-terminal current sensors against native bus-port
-% current series. The B16-B17 composite bus port has one unique component mapping
-% and is reconciled separately; the two multi-component split-bus terminals are deferred.
+% Direct endpoints reconcile against their mapped bus-port current series.
+% The two split-bus endpoints reconcile against the sum of both busbar-port
+% current series and the corresponding three-phase node KCL.
 baseCurrentRows=baseRows(startsWith({baseRows.variable},'I'));
 assert(numel(baseCurrentRows)==123,'AEFC:FGBaseBusCurrentCount','Expected all 123 native bus-port current series');
 branchCurrentTrajectoryRelativeDiffs=nan(numel(baseCurrentRows),1);
@@ -428,10 +416,9 @@ if ~plantUnchanged||voltageMatches~=41||directMatches~=90||compositeMatches~=2||
 end
 writeJson(fullfile(outDir,'full_grid_sensor_insertion_audit_v1.json'),audit);
 writeJson(fullfile(outDir,'full_grid_sensor_insertion_plan_used.json'),plan);
-fprintf('IEEE39 full-grid sensor preflight: %d/133 planned sensors; %d inserted; %d pending split-bus endpoints; %d/41 bus voltage matches; %d/90 current matches; max branch-current trajectory diff %.3g; plant unchanged=%d.\\n', ...
- audit.planned_sensor_counts.total_sensor_blocks,audit.inserted_sensor_counts.total, ...
- audit.pending_special_composite_sensor_count,voltageMatches,directMatches, ...
- maxBranchCurrentTrajectoryRelativeDiff,plantUnchanged);
+fprintf('IEEE39 full-grid sensor preflight: %d/133 sensors; direct current matches=%d/90; composite KCL=%d/2; bus voltage matches=%d/41; native bus-port current trajectories=%d/123; max KCL residual %.3g; plant unchanged=%d.\\n', ...
+ audit.inserted_sensor_counts.total,directMatches,compositeKclMatches,voltageMatches, ...
+ branchCurrentTrajectoryMatchCount,audit.composite_current_endpoint_kcl_max_normalized_error,plantUnchanged);
 try,set_param(model,'FastRestart','off');catch,end
 try,close_system(model,0);catch,end
 end
@@ -510,24 +497,40 @@ error('AEFC:FGPortLabelFromHandle','Could not resolve conserving-port label for 
  double(portHandle),char(blockPath));
 end
 
-function disconnectPhysicalPortPair(sys,portA,portB)
-assert(portPairConnected(portA,portB),'AEFC:FGCompositeDisconnectBefore', ...
- 'Requested composite physical port pair is not connected');
-firstError='';
-try
- delete_line(sys,portA,portB);
-catch ME
- firstError=ME.message;
-end
-if portPairConnected(portA,portB)
- try
-  delete_line(sys,portB,portA);
- catch ME
-  if isempty(firstError),firstError=ME.message;else,firstError=[firstError ' | ' ME.message];end
+function deletedLineHandles=disconnectCompositeEndpoint(sys,busPortHandles,componentPortHandle)
+% delete_line(sys,src,dst) does not accept Simscape conserving-port handles.
+% Delete the actual line object attached to the component terminal instead.
+% A composite node can be represented as one branched line or as multiple
+% line segments, so repeat until the component terminal is isolated.
+deletedLineHandles=zeros(0,1);
+lastLineHandle=-1;
+for attempt=1:4
+ connected=false;
+ for k=1:numel(busPortHandles)
+  connected=connected||portPairConnected(busPortHandles(k),componentPortHandle);
  end
+ if ~connected,break;end
+ lineHandle=double(get_param(componentPortHandle,'Line'));
+ assert(~isempty(lineHandle)&&lineHandle(1)>0, ...
+  'AEFC:FGCompositeLineHandle','Connected composite terminal has no valid line handle');
+ lineHandle=lineHandle(1);
+ assert(abs(lineHandle-lastLineHandle)>1e-6, ...
+  'AEFC:FGCompositeLineHandleStalled','Composite terminal retained the same line handle after deletion');
+ delete_line(lineHandle);
+ deletedLineHandles(end+1,1)=lineHandle; %#ok<AGROW>
+ lastLineHandle=lineHandle;
 end
-assert(~portPairConnected(portA,portB),'AEFC:FGCompositeDisconnectFailed', ...
- 'Could not isolate one busbar-to-line conserving-port branch: %s',firstError);
+for k=1:numel(busPortHandles)
+ assert(~portPairConnected(busPortHandles(k),componentPortHandle), ...
+  'AEFC:FGCompositeDisconnectFailed','Component terminal remains connected to a split-bus port');
+end
+% Deleting a branched physical connection can also remove the original
+% busbar-to-busbar tie. Restore that tie only, never the line-terminal bypass.
+if ~portPairConnected(busPortHandles(1),busPortHandles(2))
+ add_line(sys,busPortHandles(1),busPortHandles(2),'autorouting','on');
+end
+assert(portPairConnected(busPortHandles(1),busPortHandles(2)), ...
+ 'AEFC:FGCompositeTieAfter','The original split-bus tie was not preserved/restored');
 end
 
 function variable=busPortCurrentVariable(label)

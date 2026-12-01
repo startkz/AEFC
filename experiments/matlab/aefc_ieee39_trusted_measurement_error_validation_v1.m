@@ -21,7 +21,7 @@ assert(genMap.source_role_order_verified&&genMap.flattened_vector_order_verified
  'AEFC:ErrorValidationGeneratorMap','Generator channel order, units or common scenario/seed is not verified');
 assert(numel(genMap.channel_map)==30&&numel(genMap.per_generator_channel_captures)==10);
 assert(numel(voltageRecords)==41&&numel(currentRecords)==92, ...
- 'AEFC:ErrorValidationSensorCount','Expected 41 voltage and 90 current sensor records');
+ 'AEFC:ErrorValidationSensorCount','Expected 41 voltage and 92 current sensor records');
 t=double(voltageData{1}.time_s(:));nt=numel(t);
 assert(nt>=2&&all(diff(t)>0),'AEFC:ErrorValidationTime','Need at least two strictly increasing sensor samples');
 n=30+3*(numel(voltageData)+numel(currentData));

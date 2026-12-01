@@ -248,7 +248,7 @@ def main():
             "Connect the trusted gateway and estimator to the controller only after the measurement, state, model-error and execution-safety gates are independently satisfied."
         ],
         "non_claims":[
-            "The 423 candidate scalar measurements are not 423 independently calibrated or authenticated sensors.",
+            "The 429 candidate scalar measurements are not 429 independently calibrated or authenticated sensors.",
             "The 30 generator outputs are candidate channels; only four speed channels are currently connected to the native controller.",
             "The 41 bus-voltage paths and all 92 current-sensor paths are simulation-only instrumentations; the two split-bus endpoints have KCL reconciliation but no field calibration.",
             "A simulation-only sensor insertion, synthetic error-envelope test and trajectory match do not establish field calibration, physical sensor integrity, full-state observability or network safety.",
