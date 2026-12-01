@@ -23,16 +23,16 @@ jobs:
         with:
           name: TDSC-R1-native-IEEE39-branch-parameter-inventory-v1
           run-id: 45931696089
-          repository: \${{ github.repository }}
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/native_branch_parameters
       - name: Download MATPOWER case39 topology and rating map
         uses: actions/download-artifact@v4
         with:
           name: TDSC-R1-IEEE39-MATPOWER-case39-branch-rating-topology-map-v1
           run-id: 45931096901
-          repository: \${{ github.repository }}
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/matpower_rating_map
       - name: Compare positive-sequence line and transformer parameters
         shell: bash
