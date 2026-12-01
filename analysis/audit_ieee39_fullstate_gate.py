@@ -43,6 +43,40 @@ def inspect(registry:Path,mapping:Path,inventory:Path|None=None,comparison:Path|
         blockers.append('NO_OBSERVER_ERROR_BOUND_PROOF')
     if not ob.get('source_measurement_map'):
         blockers.append('NO_ALL_STATE_MEASUREMENT_MAP')
+    trusted_flags={
+        'trusted_measurement_gateway_verified':'NO_TRUSTED_MEASUREMENT_GATEWAY',
+        'source_mapping_verified':'NO_VERIFIED_SENSOR_SOURCE_MAPPING',
+        'unit_mapping_verified':'NO_VERIFIED_MEASUREMENT_UNITS',
+        'sensor_calibration_verified':'NO_SENSOR_CALIBRATION',
+        'sensor_error_bounds_verified':'NO_SENSOR_ERROR_BOUNDS',
+        'sensor_integrity_verified':'NO_SENSOR_INTEGRITY_PROOF',
+        'time_sync_verified':'NO_MEASUREMENT_TIME_SYNC_PROOF'
+    }
+    for field,blocker in trusted_flags.items():
+        if not ob.get(field,False):
+            blockers.append(blocker)
+    chain=spec.get('trusted_measurement_chain',{})
+    contract_rel=chain.get('contract_path')
+    contract_path=(registry.parent.parent/contract_rel) if contract_rel else None
+    if contract_path is None or not contract_path.is_file():
+        blockers.append('NO_VERSIONED_TRUSTED_MEASUREMENT_CONTRACT')
+    else:
+        tc=json.loads(contract_path.read_text())
+        evidence['trusted_measurement_contract_id']=tc.get('contract_id')
+        evidence['trusted_measurement_candidate_channels']=tc.get('channel_count')
+        if tc.get('channel_count')!=36:
+            blockers.append('INCOMPLETE_PARTIAL_MEASUREMENT_CHANNEL_MAP')
+        if not tc.get('key_provisioning_verified',False):
+            blockers.append('NO_HMAC_KEY_PROVISIONING_PROOF')
+        if not tc.get('sensor_origin_authentication_verified',False):
+            blockers.append('NO_SENSOR_ORIGIN_AUTHENTICATION_PROOF')
+    if not chain.get('gateway_connected_to_aefc_native_controller',False):
+        blockers.append('TRUSTED_GATEWAY_NOT_CONNECTED_TO_CONTROLLER')
+    actuator=spec.get('actuator_interface',{})
+    if not actuator.get('actuator_map_verified',False):
+        blockers.append('NO_VERIFIED_ACTUATOR_MAP')
+    if not actuator.get('actuator_limits_verified',False):
+        blockers.append('NO_VERIFIED_ACTUATOR_AND_GOVERNOR_LIMITS')
     for p in spec['required_predicates']:
         if p.get('status')!='verified' or not p.get('bounds_source'):
             blockers.append('UNVERIFIED_PHYSICAL_PREDICATE:'+p['name'])
@@ -56,7 +90,8 @@ def inspect(registry:Path,mapping:Path,inventory:Path|None=None,comparison:Path|
         blockers.append('NO_FULL_NONLINEAR_INTERSAMPLE_REACHABILITY')
     backup=spec['backup']
     for k in ('emergency_actuator_authority_verified','fallback_reachable_set_feasible',
-              'deadline_and_solver_timeout_verified','original_governors_independently_certified'):
+              'deadline_and_solver_timeout_verified','original_governors_independently_certified',
+              'backup_policy_verified','backup_policy_independent'):
         if not backup.get(k,False):blockers.append('UNCERTIFIED_EMERGENCY_CONTROL:'+k)
     original=spec.get('verified_native_mat_file')
     originalsha=spec.get('verified_native_mat_sha256')
