@@ -6,6 +6,7 @@ import json, math, pathlib, re
 ROOT=pathlib.Path(".")
 INVROOT=ROOT/"artifacts/native_branch_parameters"
 MAPROOT=ROOT/"artifacts/matpower_rating_map"
+REF=ROOT/"configs/ieee39_matpower_case39_reference_branch_ratings.json"
 OUT=ROOT/"results/ieee39_safety_mapping/native_vs_matpower_parameter_equivalence_v1.json"
 
 def load_unique(root, filename):
@@ -30,17 +31,18 @@ def main():
     # parameter_names; the raw native inventory is retained in the same ZIP.
     inv=load_unique(INVROOT,"branch_parameter_inventory_audit_v1.json")
     mp=load_unique(MAPROOT,"matpower_branch_rating_topology_match_v1.json")
+    ref=json.loads(REF.read_text(encoding="utf-8"))
     assert len(inv["line_components"])==34
     assert len(inv["transformer_components"])==12
     assert mp["matched_branch_count"]==46 and mp["unmatched_branch_count"]==0
-    base_mva=f(mp["baseMVA"]); base_kv=345.0
+    base_mva=f(ref["system"]["baseMVA"]); base_kv=345.0
     zbase=base_kv**2/base_mva
-    mapped={(x["type"],x["native_component"]):x for x in mp["branch_mappings"]}
+    ref_by_key={(x["type"],tuple(sorted((int(x["from_bus"]),int(x["to_bus"]))))):x for x in ref["branches"]}
 
     lines=[]
     for x in inv["line_components"]:
         v=x["parameter_values"]; name=x["component"]
-        b=mapped[("line",name)]
+        b=ref_by_key[("line",tuple(sorted(component_ends(name,"line"))))]
         length=f(v["length"]); freq=f(v["freq"])
         # Rm and M are the block's mutual resistance and mutual inductance.
         # Balanced positive sequence: R1=R-Rm, X1=2*pi*f*(L-M).
@@ -49,7 +51,7 @@ def main():
         c_f=(f(v["Cg"])+3*f(v["Cl"]))*1e-6*length
         b_pu=2*math.pi*freq*c_f*zbase
         r_pu=r_ohm/zbase; x_pu=x_ohm/zbase
-        r_ref=f(b["source_r_pu"]); x_ref=f(b["source_x_pu"]); b_ref=f(b["source_b_pu"])
+        r_ref=f(b["r_pu"]); x_ref=f(b["x_pu"]); b_ref=f(b["b_pu"])
         lines.append({
             "component":name,"from_bus":component_ends(name,"line")[0],"to_bus":component_ends(name,"line")[1],
             "length_km":length,"frequency_hz":freq,
@@ -65,10 +67,10 @@ def main():
     transformers=[]
     for x in inv["transformer_components"]:
         v=x["parameter_values"]; name=x["component"]
-        b=mapped[("transformer",name)]
+        b=ref_by_key[("transformer",tuple(sorted(component_ends(name,"transformer"))))]
         r_pu=f(v["pu_Rw1"])+f(v["pu_Rw2"])
         x_pu=f(v["pu_Xl1"])+f(v["pu_Xl2"])
-        r_ref=f(b["source_r_pu"]); x_ref=f(b["source_x_pu"])
+        r_ref=f(b["r_pu"]); x_ref=f(b["x_pu"])
         pnames=[str(q).lower() for q in x["parameter_names"]]
         tap_names=[q for q in pnames if "tap" in q]
         native_ends=component_ends(name,"transformer")
@@ -100,8 +102,8 @@ def main():
     tf_tap_missing=sum(not x["native_explicit_tap_parameter_names"] for x in transformers)
     tf_nonunity_tap=sum(abs(x["matpower_tap_ratio"]-1)>1e-12 for x in transformers)
     tf_winding_base_match=sum(
-        abs(x["native_VRated1_kV"]-mapped[("transformer",x["component"])]["from_bus_base_kV"])<=1e-6
-        and abs(x["native_VRated2_kV"]-mapped[("transformer",x["component"])]["to_bus_base_kV"])<=1e-6
+        abs(x["native_VRated1_kV"]-ref_by_key[("transformer",tuple(sorted(component_ends(x["component"],"transformer"))))]["from_bus_base_kV"])<=1e-6
+        and abs(x["native_VRated2_kV"]-ref_by_key[("transformer",tuple(sorted(component_ends(x["component"],"transformer"))))]["to_bus_base_kV"])<=1e-6
         for x in transformers)
     tf_22kv_windings=sum(1 for x in transformers for k in ("native_VRated1_kV","native_VRated2_kV") if abs(x[k]-22)<1e-9)
     tf_345kv_windings=sum(1 for x in transformers for k in ("native_VRated1_kV","native_VRated2_kV") if abs(x[k]-345)<1e-9)
@@ -117,7 +119,7 @@ def main():
 
     report={
       "status":"PASS_LINE_POSITIVE_SEQUENCE_AND_TRANSFORMER_SERIES_AUDIT_WITH_LIMITATIONS",
-      "reference":{"source":mp["source"],"baseMVA":base_mva,"transmission_line_base_kV":base_kv,
+      "reference":{"source":ref["source"],"baseMVA":base_mva,"transmission_line_base_kV":base_kv,
                    "Zbase_ohm":zbase,"frequency_hz":60.0},
       "line_results":{
         "matched_components":len(lines),
