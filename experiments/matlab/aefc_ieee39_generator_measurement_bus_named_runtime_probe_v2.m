@@ -18,7 +18,7 @@ generatorPaths={'Gen1@Bus39','Gen2@Bus31','Gen3@Bus32','Gen4@Bus33','Gen5@Bus34'
 varNames=cell(10,3);provenance=cell(10,1);busPaths=cell(10,1);
 for g=1:10
  genPath=[model '/Generators/' generatorPaths{g}];
- bc=[genPath '/Bus' newline 'Creator'];
+ bc=[genPath '/Bus Creator'];
  busPaths{g}=bc;
  bcPH=get_param(bc,'PortHandles');
  assert(numel(bcPH.Inport)==3,'AEFC:NamedBusInputCount', ...
@@ -28,12 +28,16 @@ for g=1:10
  for k=1:3
   lineH=get_param(bcPH.Inport(k),'Line');
   assert(lineH>0,'AEFC:NamedBusInputLine','Missing source line for %s input %d',bc,k);
-  srcBlock=get_param(lineH,'SrcBlockHandle');
-  srcPort=get_param(lineH,'SrcPortHandle');
-  srcPath='';srcPortNumber='';lineName='';
-  try,srcPath=getfullname(srcBlock);catch,end
-  try,srcPortNumber=safeText(get_param(srcPort,'PortNumber'));catch,end
+  srcBlockHandle=get_param(lineH,'SrcBlockHandle');
+  srcPath='';srcBlockName='';srcPortNumber='';lineName='';
+  try,srcPath=getfullname(srcBlockHandle);catch,end
+  try,srcBlockName=safeText(get_param(lineH,'SrcBlock'));catch,end
+  try,srcPortNumber=safeText(get_param(lineH,'SrcPort'));catch,end
   try,lineName=safeText(get_param(lineH,'Name'));catch,end
+  prefix=[genPath '/'];
+  if startsWith(srcBlockName,prefix),srcBlockName=srcBlockName(numel(prefix)+1:end);end
+  assert(~isempty(srcBlockName)&&~isempty(srcPortNumber),'AEFC:NamedBusSourceEndpoint', ...
+   'Cannot resolve source endpoint for %s input %d',bc,k);
   sinkName=sprintf('AEFC_GENBUS_NAMED_%02d_CH%02d',g,k);
   sinkPath=[genPath '/' sinkName];
   if getSimulinkBlockHandle(sinkPath)>0,delete_block(sinkPath);end
@@ -45,7 +49,7 @@ for g=1:10
   sinkPH=get_param(sinkPath,'PortHandles');
   assert(numel(sinkPH.Inport)==1,'AEFC:NamedBusSinkPort','Unexpected sink port count');
   % Branch from the existing source port; do not rename the Bus Creator input.
-  add_line(genPath,srcPort,sinkPH.Inport(1),'autorouting','on');
+  add_line(genPath,[srcBlockName '/' srcPortNumber],[sinkName '/1'],'autorouting','on');
   inputRecords(k)=struct('role',roleNames{k},'input_index',k, ...
    'line_name',lineName,'source_block_path',srcPath,'source_port',srcPortNumber, ...
    'expected_source_term',roleSourceTerms{k});

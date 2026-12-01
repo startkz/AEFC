@@ -42,13 +42,13 @@ for g=1:10
  gen(g).terminal_voltage=interval(v(iv),lo(iv),hi(iv),channels{iv}.unit);
  gen(g).rotor_electrical_angle=interval(v(id),lo(id),hi(id),channels{id}.unit);
  if g==1
-  gen(g).relative_rotor_angle=interval(0,0,0,contract.channels(id).unit);
+  gen(g).relative_rotor_angle=interval(0,0,0,channels{id}.unit);
  else
   ref=find(strcmp(ids,'gen1.rotor_electrical_angle'),1);
   relCenter=v(id)-v(ref);
   relLower=lo(id)-hi(ref);
   relUpper=hi(id)-lo(ref);
-  gen(g).relative_rotor_angle=interval(relCenter,relLower,relUpper,contract.channels(id).unit);
+  gen(g).relative_rotor_angle=interval(relCenter,relLower,relUpper,channels{id}.unit);
  end
 end
 busV=repmat(struct('phase','','center',0,'lower',0,'upper',0,'unit',''),3,1);
@@ -62,7 +62,7 @@ for k=1:3
  id=sprintf('line_b16_b17.current.phase_%s',lower(phases{k}));
  ix=find(strcmp(ids,id),1);if isempty(ix),return;end
  lineI(k).center=v(ix);lineI(k).lower=lo(ix);lineI(k).upper=hi(ix);
- lineI(k).unit=safeText(contract.channels(ix).unit);lineI(k).phase=phases{k};
+ lineI(k).unit=safeText(channels{ix}.unit);lineI(k).phase=phases{k};
 end
 partial.valid=true;
 partial.contract_id=char(contract.contract_id);
