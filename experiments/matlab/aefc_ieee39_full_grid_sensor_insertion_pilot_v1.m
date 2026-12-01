@@ -39,8 +39,9 @@ allCurrentTargets=[num2cell(lineTargets(:));num2cell(tfTargets(:))];
 currentTargets={};pendingCompositeTargets={};
 for q=1:numel(allCurrentTargets)
  t=allCurrentTargets{q};
- if isfield(t,'composite_bus_port')&&logical(t.composite_bus_port)&& ...
-    ~strcmp(normalName(char(t.component)),'b16tob17')
+ mappingRef=1;if isfield(t,'mapping_reference_count'),mappingRef=double(t.mapping_reference_count);end
+ isComposite=isfield(t,'composite_bus_port')&&logical(t.composite_bus_port);
+ if isComposite&&mappingRef>1
   pendingCompositeTargets{end+1}=t; %#ok<AGROW>
  else
   currentTargets{end+1}=t; %#ok<AGROW>
@@ -78,8 +79,8 @@ for i=1:numel(currentTargets)
   'bus_port',char(t.bus_port),'current_variable',char(t.current_variable), ...
   'composite',logical(t.composite_bus_port),'branch_line',branchLine, ...
   'bus_port_handle',busPort,'component_port_handle',componentPort, ...
-  'mapping_reference_count',double(t.mapping_reference_count), ...
-  'insertion_strategy',char(t.insertion_strategy));
+  'mapping_reference_count',mappingRefForTarget(t), ...
+  'insertion_strategy',insertionStrategyForTarget(t));
  branchLineHandles(i)=branchLine;
 end
 assert(numel(unique(branchLineHandles))==numel(currentTargets),'AEFC:FGDuplicateBranchLine','Current sensor targets share a branch line handle');
@@ -304,6 +305,15 @@ fprintf('IEEE39 full-grid sensor preflight: %d/133 planned sensors; %d inserted;
  audit.pending_special_composite_sensor_count,voltageMatches,directMatches,plantUnchanged);
 try,set_param(model,'FastRestart','off');catch,end
 try,close_system(model,0);catch,end
+end
+
+function n=mappingRefForTarget(t)
+n=1;
+if isfield(t,'mapping_reference_count'),n=double(t.mapping_reference_count);end
+end
+function s=insertionStrategyForTarget(t)
+s='direct_component_terminal';
+if isfield(t,'insertion_strategy'),s=char(t.insertion_strategy);end
 end
 
 function h=getPortHandle(blockPath,label)
