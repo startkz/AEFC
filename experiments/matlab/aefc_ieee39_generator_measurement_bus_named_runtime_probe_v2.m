@@ -1,5 +1,5 @@
 function aefc_ieee39_generator_measurement_bus_named_runtime_probe_v2
-% Non-invasive runtime capture of the existing per-generator measurement bus.
+% Non-invasive runtime capture of the existing per-generator measurement bus (preserve original field names).
 % The original Bus Creator labels, Bus objects, plant, and controller wiring
 % are preserved. Temporary Dataset sinks are attached by port handles only.
 repo=pwd;resDir=fullfile(repo,'results','ieee39_r2024b');
