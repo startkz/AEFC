@@ -21,6 +21,10 @@ assert d["direct_current_sensor_target_count"]==90, d
 assert abs(d["direct_current_sensor_match_rate"]-1.0)<1e-12, d
 assert d["composite_current_endpoint_count"]==1
 assert d["composite_current_endpoint_match_count"]==1
+assert d["composite_current_endpoint_reconciliation_complete_count"]==1
+assert d["composite_current_endpoint_reconciliation_pending"]==0
+assert d["pending_special_composite_sensor_count"]==2
+assert d["composite_current_endpoint_match_count"]==1
 assert d["composite_current_endpoint_reconciliation_pending"]==2
 assert d["full_grid_measurement_instrumentation_complete"] is False
 assert d["all_133_sensor_blocks_inserted"] is False
