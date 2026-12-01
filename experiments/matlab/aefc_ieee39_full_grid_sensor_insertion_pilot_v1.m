@@ -24,8 +24,6 @@ try,set_param(model,'FastRestart','off');catch,end
 set_param(model,'SimscapeLogType','all','SimscapeLogName','AEFC_FG_BASE_SIMLOG');
 try,set_param(model,'SimulationCommand','update');catch,end
 baseIn=Simulink.SimulationInput(model);
-baseIn=baseIn.setBlockParameter(ctrl,'MethodCode','8','ExploratoryMode','false');
-baseIn=baseIn.setBlockParameter(harness,'ScenarioCode','1','Seed','80','AttackScale','1','StressAmplitude','0');
 baseIn=baseIn.setModelParameter('StopTime','0.10','ReturnWorkspaceOutputs','on');
 baseOut=sim(baseIn);
 baseLog=getLogNode(baseOut,'AEFC_FG_BASE_SIMLOG',model);
@@ -155,8 +153,6 @@ assert(faultConnectedToBus(fault,[grid '/Bus16_1']),'AEFC:FGFaultAfter','Bus16 f
 set_param(model,'SimscapeLogType','all','SimscapeLogName','AEFC_FG_SENSOR_SIMLOG');
 try,set_param(model,'SimulationCommand','update');catch,end
 sensorIn=Simulink.SimulationInput(model);
-sensorIn=sensorIn.setBlockParameter(ctrl,'MethodCode','8','ExploratoryMode','false');
-sensorIn=sensorIn.setBlockParameter(harness,'ScenarioCode','1','Seed','80','AttackScale','1','StressAmplitude','0');
 sensorIn=sensorIn.setModelParameter('StopTime','0.10','ReturnWorkspaceOutputs','on');
 sensorOut=sim(sensorIn);
 sensorLog=getLogNode(sensorOut,'AEFC_FG_SENSOR_SIMLOG',model);
