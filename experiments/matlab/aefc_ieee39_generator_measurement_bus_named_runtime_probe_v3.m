@@ -10,6 +10,7 @@ if ~exist(outDir,'dir'),mkdir(outDir);end
 aefc_ieee39_build_stress;
 model='IEEE39BusSystem_AEFCStress';
 load_system(fullfile(resDir,[model '.slx']));
+try,set_param(model,'SimulationCommand','update');catch,end
 roleNames={'rotor_speed','terminal_voltage','rotor_electrical_angle'};
 roleTerms={'rotor velocity','terminal voltage','rotor electrical angle'};
 signalLabels={'w','Vt','theta'};
@@ -65,17 +66,22 @@ add_block('simulink/Sinks/To Workspace',fullSink, ...
 add_line(model,'Generators/1','AEFC_GEN_MEAS_BUS_V3_FULL/1','autorouting','on');
 % Force an update so compiled signal-unit metadata can be queried.
 try,set_param(model,'SimulationCommand','update');catch,end
+set_param(model,'SimscapeLogType','all','SimscapeLogName','AEFC_GENBUS_V3_SIMLOG');
 in=Simulink.SimulationInput(model);
 in=in.setModelParameter('StopTime','0.35','ReturnWorkspaceOutputs','on');
 out=sim(in);
 fullBus=out.get('AEFC_GEN_MEAS_BUS_V3_FULL');
 [fullValues,fullTime]=extractStructWithTime(fullBus);
+logNode=[];try,logNode=out.get('AEFC_GENBUS_V3_SIMLOG');catch,end
+if ~isa(logNode,'simscape.logging.Node'),try,logNode=simscape.logging.getSimulationLog(model);catch,end,end
+simscapeSeries=collectGeneratorSimscapeSeries(logNode,generatorPaths);
 assert(~isempty(fullValues)&&numel(fullTime)>=2,'AEFC:V3FullBusCapture','Full generator bus capture failed');
 expected=[];expectedNames={};expectedUnits={};expectedRoles={};expectedSourcePaths={};
 channelMap=repmat(struct('candidate_channel_index',0,'generator','','role','', ...
  'signal_label','','measurement_source_block_path','','converter_block_path','', ...
  'converter_output_port','','unit','','unit_source','','unit_verified',false, ...
- 'full_generator_bus_column',0,'max_abs_match_error',NaN,'relative_match_error',NaN),30,1);
+ 'full_generator_bus_column',0,'max_abs_match_error',NaN,'relative_match_error',NaN, ...
+ 'simscape_unit_match_path','','simscape_unit_match_error',NaN),30,1);
 idx=0;records=cell(10,1);expectedTime=[];
 for g=1:10
  rec=struct('generator',generatorNames{g},'channel_count',3,'time_s',[], ...
@@ -93,8 +99,11 @@ for g=1:10
   p=provenance{g}(k);meta=sourceMeta{g,k};
   unit=p.unit;unitSource=p.unit_source;unitVerified=p.unit_verified;
   if isempty(unit)&&~isempty(tsUnit),unit=tsUnit;unitSource='timeseries.DataInfo.Units';unitVerified=true;end
+  simMatch=matchGeneratorSimscapeUnit(simscapeSeries,generatorPaths{g},p.measurement_source_block_path,data,t);
+  if isempty(unit)&&~isempty(simMatch.unit),unit=simMatch.unit;unitSource=['simscape.logging.Series:' simMatch.path];unitVerified=true;end
   rec.elements(k)=struct('role',roleNames{k},'signal_label',p.signal_label, ...
    'unit',unit,'values',data,'measurement_source_block_path',p.measurement_source_block_path, ...
+   'simscape_unit_match_path',simMatch.path,'simscape_unit_match_error',simMatch.relative_error, ...
    'converter_block_path',p.converter_block_path,'converter_output_port',p.converter_output_port);
   if isempty(expected),expected=data;else,expected(:,end+1)=data;end %#ok<AGROW>
   expectedNames{end+1}=[generatorNames{g} '.' p.signal_label]; %#ok<AGROW>
@@ -105,7 +114,8 @@ for g=1:10
    'measurement_source_block_path',p.measurement_source_block_path, ...
    'converter_block_path',p.converter_block_path,'converter_output_port',p.converter_output_port, ...
    'unit',unit,'unit_source',unitSource,'unit_verified',logical(unitVerified), ...
-   'full_generator_bus_column',0,'max_abs_match_error',NaN,'relative_match_error',NaN);
+   'full_generator_bus_column',0,'max_abs_match_error',NaN,'relative_match_error',NaN, ...
+   'simscape_unit_match_path',simMatch.path,'simscape_unit_match_error',simMatch.relative_error);
  end
  records{g}=rec;
  if isempty(expectedTime),expectedTime=rec.time_s;end
@@ -124,7 +134,8 @@ for i=1:nch
 end
 [bestRel,bestCol]=min(cost,[],2);
 [~,bestRowForCol]=min(cost,[],1);
-uniqueAssignment=numel(unique(bestCol))==nch && all(bestRowForCol(bestCol(:))'==(1:nch));
+reciprocalAssignment=bestRowForCol(bestCol(:));
+uniqueAssignment=numel(unique(bestCol))==nch && isequal(double(reciprocalAssignment(:)),(1:nch)');
 matchTolerance=1e-10;
 flattenedVerified=uniqueAssignment && all(bestRel<=matchTolerance);
 for i=1:nch
@@ -163,7 +174,9 @@ info.flattened_assignment_unique=uniqueAssignment;
 info.source_signal_labels_present=labelsPresent;
 info.unit_metadata_complete=unitsComplete;
 info.unit_resolution_count=sum([channelMap.unit_verified]);
-info.unit_resolution_method='compiled converter port units / explicit converter unit parameter / timeseries unit metadata; no inferred units';
+info.unit_resolution_method='compiled converter port units / explicit converter unit parameter / timeseries metadata / matching Simscape logging series; no magnitude-based inference';
+info.simscape_generator_series_candidate_count=numel(simscapeSeries);
+info.simscape_unit_match_count=sum(arrayfun(@(x)~isempty(x.simscape_unit_match_path),channelMap));
 info.source_metadata=sourceMeta;
 info.original_bus_creator_signal_labels_modified=false;
 info.original_measurement_bus_fields_modified=false;
@@ -280,6 +293,66 @@ if isstruct(audit.mask_unit_parameters)
    unit=v;source=['Mask.' names{i}];verified=true;return;
   end
  end
+end
+end
+
+function rows=collectGeneratorSimscapeSeries(logNode,generatorPaths)
+rows=struct('path',{},'unit',{},'time_s',{},'values',{});
+if ~isa(logNode,'simscape.logging.Node'),return;end
+stack={logNode};paths={char(get_param(bdroot,'Name'))};head=1;visited=0;
+while head<=numel(stack)&&visited<100000
+ nd=stack{head};parent=paths{head};head=head+1;visited=visited+1;
+ if numel(strsplit(parent,'/'))>30,continue;end
+ names=properties(nd);
+ for j=1:numel(names)
+  key=names{j};child=[];try,child=nd.(key);catch,end
+  if isa(child,'simscape.logging.Node')
+   stack{end+1}=child;paths{end+1}=[parent '/' key]; %#ok<AGROW>
+  elseif isa(child,'simscape.logging.Series')
+   if ~strcmp(key,'series'),continue;end
+   relevant=false;
+   for g=1:numel(generatorPaths)
+    if contains(parent,generatorPaths{g}),relevant=true;break;end
+   end
+   if ~relevant,continue;end
+   try
+    unit=char(child.unit);tt=double(time(child));vv=double(values(child));
+    if isempty(tt)||isempty(vv),continue;end
+    tt=tt(:);sz=size(vv);tdv=find(sz==numel(tt),1,'first');
+    if ~isempty(tdv)
+     order=[tdv,setdiff(1:ndims(vv),tdv,'stable')];vv=permute(vv,order);vv=reshape(vv,numel(tt),[]);
+    elseif mod(numel(vv),numel(tt))==0
+     vv=reshape(vv,numel(tt),[]);
+    else,continue;end
+    [tt,ia]=unique(tt,'stable');vv=vv(ia,:);
+    if numel(tt)<2,continue;end
+    rows(end+1)=struct('path',[parent '/' key],'unit',unit, ...
+     'time_s',tt(:),'values',double(vv)); %#ok<AGROW>
+   catch
+   end
+  end
+ end
+end
+end
+
+function out=matchGeneratorSimscapeUnit(rows,generatorPath,sensorBlockPath,data,t)
+out=struct('path','','unit','','relative_error',inf);
+[~,sensorName]=fileparts(sensorBlockPath);
+for i=1:numel(rows)
+ p=rows(i).path;
+ if ~contains(p,generatorPath)||~contains(lower(p),lower(sensorName)),continue;end
+ v=rows(i).values;
+ if size(v,2)~=1,continue;end
+ if min(t)<min(rows(i).time_s)-1e-10||max(t)>max(rows(i).time_s)+1e-10,continue;end
+ vi=interp1(rows(i).time_s,v,t,'linear');
+ er=max(abs(double(data(:))-double(vi(:))));
+ rel=er/max(1,max(abs(double(data(:)))));
+ if rel<out.relative_error
+  out.path=p;out.unit=rows(i).unit;out.relative_error=rel;
+ end
+end
+if out.relative_error>1e-8
+ out.unit='';
 end
 end
 
