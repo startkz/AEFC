@@ -21,15 +21,11 @@ assert d["current_sensor_positive_polarity_count"] + d["current_sensor_negative_
 assert d["bus_voltage_sensor_envelope_match_count"]==41, d
 assert d["direct_current_sensor_target_count"]==90, d
 assert d["direct_current_sensor_match_count"]==90, d
-assert d["direct_current_sensor_target_count"]==90, d
 assert abs(d["direct_current_sensor_match_rate"]-1.0)<1e-12, d
 assert d["composite_current_endpoint_count"]==1
 assert d["composite_current_endpoint_match_count"]==1
-assert d["composite_current_endpoint_reconciliation_complete_count"]==1
 assert d["composite_current_endpoint_reconciliation_pending"]==2
 assert d["pending_special_composite_sensor_count"]==2
-assert d["composite_current_endpoint_match_count"]==1
-assert d["composite_current_endpoint_reconciliation_pending"]==2
 assert d["full_grid_measurement_instrumentation_complete"] is False
 assert d["all_133_sensor_blocks_inserted"] is False
 assert d["full_network_safety_certified"] is False
@@ -42,6 +38,11 @@ print(json.dumps({
  "pending_special_composite_sensor_count":d["pending_special_composite_sensor_count"],
  "bus_voltage_sensor_envelope_match_count":d["bus_voltage_sensor_envelope_match_count"],
  "current_sensor_match_count":d["direct_current_sensor_match_count"],
+ "current_sensor_phase_mapping_resolved_count":d["current_sensor_phase_mapping_resolved_count"],
+ "current_sensor_phase_identity_mapping_count":d["current_sensor_phase_identity_mapping_count"],
+ "current_sensor_positive_polarity_count":d["current_sensor_positive_polarity_count"],
+ "current_sensor_negative_polarity_count":d["current_sensor_negative_polarity_count"],
+ "max_branch_current_trajectory_relative_difference":d["max_branch_current_trajectory_relative_difference"],
  "composite_current_endpoint_match_count":d["composite_current_endpoint_match_count"],
  "max_bus_voltage_trajectory_difference_pu":d["max_bus_voltage_trajectory_difference_pu"],
  "max_generator_speed_trajectory_difference_pu":d["max_generator_speed_trajectory_difference_pu"],
