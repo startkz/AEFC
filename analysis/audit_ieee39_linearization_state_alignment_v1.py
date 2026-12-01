@@ -58,7 +58,7 @@ def main():
         "linearization_model":lin["model"],
         "xout_model":xout["model"],
         "xout_inventory_entries":xout["n_state_entries"],
-        "xout_estimated_scalar_components":xout["n_scalar_dynamic_components"],
+        "xout_estimated_scalar_components":xout["n_scalar_dynamic_components_estimate"],
         "xout_entries_by_source":xout.get("entries_by_source",{}),
         "linearization_attempts":attempts,
         "state_coordinate_alignment_verified":False,
