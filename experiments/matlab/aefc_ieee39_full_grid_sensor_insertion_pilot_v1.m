@@ -1,6 +1,6 @@
 function aefc_ieee39_full_grid_sensor_insertion_pilot_v1
 % Simulation-only full-grid sensor insertion preflight.
-% Inserts 41 bus-voltage sensors and 90 safe-to-insert branch-terminal current sensors
+% Inserts 41 bus-voltage sensors and 90 safe-to-insert branch-terminal current sensors; two multi-component split-bus terminals remain deferred.
 % using the topology-grounded plan. It compares sensorized and baseline
 % native trajectories and reconciles direct single-component current ports.
 repo=pwd;
@@ -61,7 +61,8 @@ for i=1:41
 end
 currentInfo=repmat(struct('component','','component_path','','component_port','', ...
  'bus_section','','bus_port','','current_variable','','composite',false, ...
- 'branch_line',0,'bus_port_handle',[],'component_port_handle',[]),numel(currentTargets),1);
+ 'branch_line',0,'bus_port_handle',[],'component_port_handle',[], ...
+ 'mapping_reference_count',0,'insertion_strategy',''),numel(currentTargets),1);
 branchLineHandles=zeros(numel(currentTargets),1);
 for i=1:numel(currentTargets)
  t=currentTargets{i};
@@ -78,7 +79,9 @@ for i=1:numel(currentTargets)
   'component_port',char(t.component_port),'bus_section',char(t.bus_section), ...
   'bus_port',char(t.bus_port),'current_variable',char(t.current_variable), ...
   'composite',logical(t.composite_bus_port),'branch_line',branchLine, ...
-  'bus_port_handle',busPort,'component_port_handle',componentPort);
+  'bus_port_handle',busPort,'component_port_handle',componentPort, ...
+  'mapping_reference_count',double(t.mapping_reference_count), ...
+  'insertion_strategy',char(t.insertion_strategy));
  branchLineHandles(i)=branchLine;
 end
 assert(numel(unique(branchLineHandles))==numel(currentTargets),'AEFC:FGDuplicateBranchLine','Current sensor targets share a branch line handle');
@@ -89,11 +92,12 @@ currentSensorLib=['ee_lib/Sensors &' newline 'Transducers/Current Sensor' newlin
 ps2slLib=['nesl_utility/PS-Simulink' newline 'Converter'];
 voltageRecords=repmat(struct('sensor_id',0,'bus_section','','logical_bus','', ...
  'bus_port','','sensor_block','','converter_block','','sink_block','', ...
- 'variable_name','','unit','V','unit_source','Simscape Line Voltage Sensor output'),41,1);
+ 'variable_name','','unit','V','unit_source','PS-Simulink Converter output explicitly configured as V'),41,1);
 currentRecords=repmat(struct('sensor_id',0,'component','','component_port','', ...
  'bus_section','','bus_port','','current_variable','','composite',false, ...
  'sensor_block','','converter_block','','sink_block','','variable_name','', ...
- 'unit','A','unit_source','Simscape Current Sensor output'),numel(currentTargets),1);
+ 'unit','A','unit_source','PS-Simulink Converter output explicitly configured as A', ...
+ 'mapping_reference_count',0,'insertion_strategy',''),numel(currentTargets),1);
 % Shunt voltage sensors are inserted first; they do not interrupt the network.
 for i=1:41
  t=voltageTargets(i);safe=regexprep(char(t.bus_section),'[^A-Za-z0-9]','_');
@@ -105,6 +109,7 @@ for i=1:41
  add_block('simulink/Sinks/To Workspace',wp,'VariableName',var, ...
   'SaveFormat','Structure With Time','MaxDataPoints','inf','Decimation','1', ...
   'Position',[1260 60+38*i 1410 92+38*i]);
+ set_param(cp,'Unit','V');
  vph=get_param(sp,'PortHandles');cph=get_param(cp,'PortHandles');wph=get_param(wp,'PortHandles');
  add_line(grid,voltagePorts{i},vph.LConn(1),'autorouting','on');
  add_line(grid,vph.RConn(1),cph.LConn(1),'autorouting','on');
@@ -112,7 +117,7 @@ for i=1:41
  voltageRecords(i)=struct('sensor_id',i,'bus_section',char(t.bus_section), ...
   'logical_bus',char(t.logical_bus),'bus_port',char(t.bus_port), ...
   'sensor_block',sp,'converter_block',cp,'sink_block',wp,'variable_name',var, ...
-  'unit','V','unit_source','Simscape Line Voltage Sensor output');
+  'unit','V','unit_source','PS-Simulink Converter output explicitly configured as V');
 end
 % Series current sensors are inserted at the component terminal, isolating
 % only that terminal edge even when the busbar port is a composite node.
@@ -128,6 +133,7 @@ for i=1:numel(currentInfo)
  add_block('simulink/Sinks/To Workspace',wp,'VariableName',var, ...
   'SaveFormat','Structure With Time','MaxDataPoints','inf','Decimation','1', ...
   'Position',[1800 y 1950 y+34]);
+ set_param(cp,'Unit','A');
  iph=get_param(sp,'PortHandles');cph=get_param(cp,'PortHandles');wph=get_param(wp,'PortHandles');
  assert(numel(iph.LConn)>=1&&numel(iph.RConn)>=2,'AEFC:FGSensorPorts','Unexpected current sensor conserving ports');
  delete_line(t.branch_line);
@@ -142,7 +148,8 @@ for i=1:numel(currentInfo)
   'component_port',t.component_port,'bus_section',t.bus_section,'bus_port',t.bus_port, ...
   'current_variable',t.current_variable,'composite',t.composite, ...
   'sensor_block',sp,'converter_block',cp,'sink_block',wp,'variable_name',var, ...
-  'unit','A','unit_source','Simscape Current Sensor output');
+  'unit','A','unit_source','PS-Simulink Converter output explicitly configured as A', ...
+  'mapping_reference_count',t.mapping_reference_count,'insertion_strategy',t.insertion_strategy);
 end
 assert(faultConnectedToBus(fault,[grid '/Bus16_1']),'AEFC:FGFaultAfter','Bus16 fault branch was lost during sensor insertion');
 set_param(model,'SimscapeLogType','all','SimscapeLogName','AEFC_FG_SENSOR_SIMLOG');
@@ -199,17 +206,19 @@ for i=1:numel(currentRecords)
  rec=currentRecords(i);s=readWorkspaceSeries(sensorOut,rec.variable_name);
  assert(size(s.values_real,2)==3&&numel(s.time_s)>=2,'AEFC:FGCurrentSensorShape','Bad current sensor output %s',rec.variable_name);
  currentData{i}=s;
- if rec.composite
+ if rec.composite&&rec.mapping_reference_count>1
   currentMatchRows(i)=struct('component',rec.component,'component_port',rec.component_port, ...
    'bus_section',rec.bus_section,'bus_port',rec.bus_port,'composite',true, ...
-   'match_basis','composite_bus_port_aggregate_not_used', ...
+   'match_basis','deferred_multi_component_composite_not_inserted', ...
    'normalized_max_abs_error',NaN,'max_abs_error_A',NaN,'matched',false);
  else
   native=findGridRow(sensorRows,rec.bus_section,rec.current_variable);
   match=bestCurrentMatch(s,native);
+  basis='native_bus_port_current_series';
+  if rec.composite,basis='native_bus_port_current_series_unique_component_mapping';end
   currentMatchRows(i)=struct('component',rec.component,'component_port',rec.component_port, ...
-   'bus_section',rec.bus_section,'bus_port',rec.bus_port,'composite',false, ...
-   'match_basis','native_bus_port_current_series', ...
+   'bus_section',rec.bus_section,'bus_port',rec.bus_port,'composite',rec.composite, ...
+   'match_basis',basis, ...
    'normalized_max_abs_error',match.normalized_max_abs_error, ...
    'max_abs_error_A',match.max_abs_error_A,'matched',match.normalized_max_abs_error<=1e-3);
   directMatchErrors(end+1)=match.normalized_max_abs_error; %#ok<AGROW>
@@ -242,8 +251,9 @@ save(fullfile(outDir,'full_grid_sensor_insertion_results.mat'), ...
  'voltageRecords','currentRecords','voltageData','currentData', ...
  'baseSpeed','sensorSpeed','busTrajectoryDiffs','speedTrajectoryDiff', ...
  'voltageMatchRows','currentMatchRows','-v7.3');
-directMatches=sum([currentMatchRows(~[currentMatchRows.composite]).matched]);
+directMatches=sum([currentMatchRows.matched]);
 compositeCount=sum([currentMatchRows.composite]);
+compositeMatches=sum([currentMatchRows([currentMatchRows.composite]).matched]);
 isTransformer=cellfun(@(x)startsWith(normalName(x),'tf'),{currentRecords.component});
 insertedLineCount=sum(~isTransformer);
 insertedTransformerCount=sum(isTransformer);
@@ -264,11 +274,12 @@ audit.bus_voltage_sensor_envelope_match_count=voltageMatches;
 audit.bus_voltage_sensor_envelope_match_rate=voltageMatches/41;
 audit.max_bus_voltage_sensor_envelope_error=max([voltageMatchRows.max_abs_relative_envelope_error]);
 audit.direct_current_sensor_match_count=directMatches;
-audit.direct_current_sensor_target_count=89;
-audit.direct_current_sensor_match_rate=directMatches/89;
+audit.direct_current_sensor_target_count=numel(currentRecords);
+audit.direct_current_sensor_match_rate=directMatches/numel(currentRecords);
+audit.composite_current_endpoint_match_count=compositeMatches;
 audit.direct_current_sensor_max_normalized_error=max(directMatchErrors);
 audit.composite_current_endpoint_count=compositeCount;
-audit.composite_current_endpoint_reconciliation_pending=compositeCount;
+audit.composite_current_endpoint_reconciliation_pending=numel(pendingCompositeTargets);
 audit.max_bus_voltage_trajectory_difference_pu=maxBusTrajectoryDiff;
 audit.max_generator_speed_trajectory_difference_pu=speedTrajectoryDiff;
 audit.plant_trajectory_unchanged=plantUnchanged;
@@ -283,12 +294,11 @@ audit.sensor_integrity_verified=false;
 audit.full_state_observer_verified=false;
 audit.full_network_safety_certified=false;
 audit.interpretation=['This is a simulation-only passive sensorization preflight. It instruments all 41 physical bus sections and 90 safe-to-insert line/transformer terminals; two split-bus composite line terminals are deferred, ' ...
- 'checks that the original native bus-voltage and generator-speed trajectories are unchanged, and reconciles the 89 single-component current ports ' ...
- 'against native Simscape bus-port current logs. Three composite line terminals are retained as explicit reconciliation exceptions. Sensor outputs are routed ' ...
+ 'checks that the original native bus-voltage and generator-speed trajectories are unchanged, and reconciles all 90 inserted current sensor endpoints against native Simscape bus-port current logs, including the B16-B17 endpoint whose composite bus port has a unique component mapping. Two multi-component split-bus line terminals are deferred for a separate internal-node instrumentation design. Sensor outputs are routed ' ...
  'to workspace sinks only; the controller wiring is unchanged. No sensor calibration, injected error bound, trusted gateway integration, thermal rating, ' ...
  'full-state observer, or full IEEE39 safety certificate is claimed.'];
 audit.status='PASS_131_SAFE_SENSOR_INSERTION_AND_PLANT_NONPERTURBATION_PREFLIGHT';
-if ~plantUnchanged||voltageMatches~=41||directMatches~=89||~audit.all_safe_to_insert_sensor_blocks_inserted||~audit.all_sensor_outputs_captured
+if ~plantUnchanged||voltageMatches~=41||directMatches~=numel(currentRecords)||compositeMatches~=1||~audit.all_safe_to_insert_sensor_blocks_inserted||~audit.all_sensor_outputs_captured
  audit.status='PARTIAL_SENSOR_INSERTION_PREFLIGHT';
 end
 writeJson(fullfile(outDir,'full_grid_sensor_insertion_audit_v1.json'),audit);

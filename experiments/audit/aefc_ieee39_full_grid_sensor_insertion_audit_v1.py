@@ -15,8 +15,13 @@ assert d["all_sensor_outputs_captured"] is True
 assert d["original_controller_wiring_modified"] is False
 assert d["plant_trajectory_unchanged"] is True, d
 assert d["bus_voltage_sensor_envelope_match_count"]==41, d
-assert d["direct_current_sensor_match_count"]==89, d
+assert d["direct_current_sensor_target_count"]==90, d
+assert d["direct_current_sensor_match_count"]==90, d
 assert d["composite_current_endpoint_count"]==1
+assert d["composite_current_endpoint_match_count"]==1
+assert d["composite_current_endpoint_reconciliation_pending"]==2
+assert d["full_grid_measurement_instrumentation_complete"] is False
+assert d["all_133_sensor_blocks_inserted"] is False
 assert d["full_network_safety_certified"] is False
 assert d["sensor_calibration_verified"] is False
 assert d["sensor_error_bounds_verified"] is False
@@ -26,9 +31,10 @@ print(json.dumps({
  "inserted_sensor_counts":d["inserted_sensor_counts"],
  "pending_special_composite_sensor_count":d["pending_special_composite_sensor_count"],
  "bus_voltage_sensor_envelope_match_count":d["bus_voltage_sensor_envelope_match_count"],
- "direct_current_sensor_match_count":d["direct_current_sensor_match_count"],
- "composite_current_endpoint_reconciliation_pending":d["composite_current_endpoint_reconciliation_pending"],
+ "current_sensor_match_count":d["direct_current_sensor_match_count"],
+ "composite_current_endpoint_match_count":d["composite_current_endpoint_match_count"],
  "max_bus_voltage_trajectory_difference_pu":d["max_bus_voltage_trajectory_difference_pu"],
  "max_generator_speed_trajectory_difference_pu":d["max_generator_speed_trajectory_difference_pu"],
+ "full_grid_measurement_instrumentation_complete":d["full_grid_measurement_instrumentation_complete"],
  "full_network_safety_certified":d["full_network_safety_certified"]
 },indent=2))
