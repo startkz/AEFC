@@ -17,6 +17,8 @@ assert d["plant_trajectory_unchanged"] is True, d
 assert d["bus_voltage_sensor_envelope_match_count"]==41, d
 assert d["direct_current_sensor_target_count"]==90, d
 assert d["direct_current_sensor_match_count"]==90, d
+assert d["direct_current_sensor_target_count"]==90, d
+assert abs(d["direct_current_sensor_match_rate"]-1.0)<1e-12, d
 assert d["composite_current_endpoint_count"]==1
 assert d["composite_current_endpoint_match_count"]==1
 assert d["composite_current_endpoint_reconciliation_pending"]==2

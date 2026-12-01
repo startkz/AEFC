@@ -62,7 +62,7 @@ def main():
     assert not tf_partial
 
     logical_buses=sorted({str(x["logical_bus"]) for x in bus_targets},key=int)
-    assert len(logical_buses)==39
+    assert logical_buses==[str(i) for i in range(1,40)]
     online_keys=list(iface["observation_generator_keys"])
     assert len(online_keys)==4
     online_speed=[x for x in channels if x["role"]=="rotor_speed" and
