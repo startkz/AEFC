@@ -64,8 +64,18 @@ def inspect(registry:Path,mapping:Path,inventory:Path|None=None,comparison:Path|
         tc=json.loads(contract_path.read_text())
         evidence['trusted_measurement_contract_id']=tc.get('contract_id')
         evidence['trusted_measurement_candidate_channels']=tc.get('channel_count')
-        if tc.get('channel_count')!=36:
+        channels=tc.get('channels',[])
+        channel_ids=[x.get('channel_id') for x in channels if isinstance(x,dict)]
+        evidence['trusted_measurement_channel_ids_unique']=(len(channel_ids)==len(set(channel_ids)))
+        if tc.get('channel_count')!=36 or len(channels)!=36:
             blockers.append('INCOMPLETE_PARTIAL_MEASUREMENT_CHANNEL_MAP')
+        if tc.get('channel_schema_uniform') is not True or len(channel_ids)!=36 or len(set(channel_ids))!=36:
+            blockers.append('INCONSISTENT_TRUSTED_MEASUREMENT_CHANNEL_SCHEMA')
+        required_channel_fields={'channel_id','source_id','source_type','calibration_id','unit',
+            'error_bound','plausibility_lower','plausibility_upper','max_rate_per_s','max_age_s',
+            'source_code','calibration_code'}
+        if any(not required_channel_fields.issubset(set(x.keys())) for x in channels if isinstance(x,dict)):
+            blockers.append('INCOMPLETE_TRUSTED_MEASUREMENT_CHANNEL_FIELDS')
         if not tc.get('key_provisioning_verified',False):
             blockers.append('NO_HMAC_KEY_PROVISIONING_PROOF')
         if not tc.get('sensor_origin_authentication_verified',False):
