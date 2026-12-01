@@ -153,7 +153,7 @@
       }
     },
     "online_measurement_port_audit": {
-      "source_run_id": 45932082411,
+      "source_run_id": 46552840346,
       "ps_simulink_converter_blocks_in_generators": 70,
       "ps_simulink_converter_blocks_in_grid": 0,
       "synchronous_machine_measurement_blocks": 60,
@@ -171,10 +171,11 @@
       "line_terminal_current_online_measurement_channels": 0,
       "transformer_winding_current_online_measurement_channels": 0,
       "trusted_sensor_integrity_verified": false,
-      "sensor_error_bounds_verified": false
+      "sensor_error_bounds_verified": false,
+      "measurement_or_converter_candidate_block_count": 721
     },
     "generator_measurement_bus_schema": {
-      "source_run_id": 45932227560,
+      "source_run_id": 45955976199,
       "generators_subsystem_outport_count": 1,
       "measurements_subsystem_inport_count": 1,
       "per_generator_bus_creator_inputs": 3,
@@ -189,7 +190,19 @@
       "runtime_probe_run_id": 45933102123,
       "runtime_bus_channel_count": 30,
       "runtime_bus_sample_count": 7,
-      "runtime_bus_channel_order_verified": false
+      "runtime_bus_channel_order_verified": false,
+      "per_generator_bus_creator_input_order": [
+        "Rotor velocity",
+        "Terminal voltage",
+        "Rotor electrical angle"
+      ],
+      "measurements_selected_fields": [
+        "mGenX.w",
+        "mGenX.Vt"
+      ],
+      "selected_fields_per_type": 10,
+      "rotor_angle_signal_selected_by_measurements_sink": false,
+      "measurement_bus_routed_to_AEFCNativeController": false
     },
     "sensor_port_compatibility": {
       "source_run_id": 45932871101,
@@ -366,14 +379,22 @@
       "transformer_thermal_limits_verified": false,
       "full_network_safety_certified": false,
       "status": "PASS_LINE_POSITIVE_SEQUENCE_AND_TRANSFORMER_SERIES_PARAMETER_AUDIT"
-    }
+    },
+    "rateA_current_equivalent_scope": "MATPOWER case39 345-kV bus-base equivalent only; not valid as a native 22-kV transformer-winding current limit.",
+    "native_transformer_winding_voltage_kV": [
+      22,
+      345
+    ],
+    "native_22kV_transformer_winding_count": 9,
+    "native_345kV_transformer_winding_count": 15,
+    "rateA_current_equivalent_valid_on_native_transformer_windings": false
   },
   "next_required_sensor_work": [
-    "Complete the Bus16_1 voltage and B16-B17 current sensor insertion pilot and reconcile routed outputs with native Simscape logs and the no-sensor seed-80 baseline.",
+    "Use the successful Bus16_1/B16-B17 insertion as a single-point implementation template. Do not launch the 133-sensor full-grid insertion until the remaining composite-node isolation strategy, sensor error model, and measurement-map requirements are reviewed.",
     "Instrument 41 physical bus sections with shunt three-phase voltage sensors using the topology-grounded insertion plan.",
     "Instrument all 65 single-component line endpoints and 24 transformer winding endpoints with series current sensors.",
     "Implement internal line-terminal current sensing or a proven multi-edge isolation strategy for B19-B16 and B25-B26 split-bus composite endpoints.",
-    "Map the 30-dimensional generator measurement bus to exact field names, units, order, and sample times; keep it routed to an independent monitor, not AEFCNativeController.",
+    "Keep the existing 30-dimensional generator measurement bus on an independent monitor; its per-generator source order is known, but the flattened runtime channel order and rotor-angle Bus Element identifier remain unresolved. Do not route it to AEFCNativeController as a trusted full-state vector.",
     "Establish sensor noise, bias, dropout, time-synchronization, and integrity bounds before using measurements in the observer or safety contract.",
     "Reconcile transformer winding voltage bases and tap ratios before deriving winding current limits; retain MATPOWER RATE_A only as a 345-kV line benchmark until native thermal limits are validated.",
     "Build a full nonlinear DAE state/measurement map and validated observer-error set; prove sampled and intersample reachable-tube coverage.",
@@ -381,34 +402,80 @@
     "Re-run the full-state promotion gate and the six-method independent recovery holdout only after all required predicates are evidenced."
   ],
   "latest_promotion_gate_recheck": {
-    "run_id": 45955567123,
+    "run_id": 45956318729,
     "status": "BLOCKED",
     "full_network_certified": false,
     "blocking_requirement_count": 18,
-    "interpretation": "The gate script completed successfully, but 18 material evidence predicates remain unsatisfied."
+    "blocking_requirements": [
+      "NO_INDEPENDENT_NATIVE_STATE_INVENTORY",
+      "NO_FULLSTATE_ONLINE_OBSERVER_COVERAGE_PROOF",
+      "NO_OBSERVER_ERROR_BOUND_PROOF",
+      "NO_ALL_STATE_MEASUREMENT_MAP",
+      "UNVERIFIED_PHYSICAL_PREDICATE:generator_rotor_speed_all_machines",
+      "UNVERIFIED_PHYSICAL_PREDICATE:generator_rotor_angle_stability",
+      "UNVERIFIED_PHYSICAL_PREDICATE:bus_voltage_limits_all_buses",
+      "UNVERIFIED_PHYSICAL_PREDICATE:branch_thermal_power_loading",
+      "UNVERIFIED_PHYSICAL_PREDICATE:actuator_governor_pref_and_rate_limits",
+      "NO_VALIDATED_FULL_NETWORK_SAMPLED_REACHABLE_TUBE",
+      "NO_FORMAL_DISCRETE_MODEL_RESIDUAL_ENVELOPE",
+      "NO_FULL_NONLINEAR_INTERSAMPLE_REACHABILITY",
+      "UNCERTIFIED_EMERGENCY_CONTROL:emergency_actuator_authority_verified",
+      "UNCERTIFIED_EMERGENCY_CONTROL:fallback_reachable_set_feasible",
+      "UNCERTIFIED_EMERGENCY_CONTROL:deadline_and_solver_timeout_verified",
+      "UNCERTIFIED_EMERGENCY_CONTROL:original_governors_independently_certified",
+      "NO_HASH_PINNED_NATIVE_FULLSTATE_MODEL_ARTIFACT",
+      "NO_INDEPENDENT_SIX_METHOD_RECOVERY_HOLDOUT"
+    ],
+    "interpretation": "The latest gate artifact remains blocked with 18 material predicates. The single-point Bus16 sensor insertion does not close full-grid coverage, trust, observer, reachability, or backup-control requirements."
   },
   "online_sensor_insertion_pilot": {
-    "run_id": 45956291421,
-    "status": "queued",
-    "previous_failed_run_id": 45955471023,
-    "previous_failure": "MATLAB delete_line(grid,busR,lineL) rejected the branched conserving-port connection as an invalid line specifier. The rerun deletes only the verified child branch by line handle (lineLHandle), preserving the fault branch.",
+    "source_run_id": 46380232349,
+    "repeat_run_id": 46379977111,
+    "status": "PASS_BUS16_SENSOR_INSERTION_AND_SIGNAL_RECONCILIATION",
+    "method": "AEFC-Full",
+    "seed": 80,
+    "baseline_no_sensor_run_id": 45924335524,
     "instrumentation": {
       "bus_voltage_sensor_count": 1,
-      "line_current_sensor_count": 1,
       "bus_section": "Bus16_1",
+      "bus_voltage_sensor": "Line Voltage Sensor (Three-Phase)",
+      "line_current_sensor_count": 1,
       "line_component": "B16 to B17",
-      "line_terminal": 1
+      "line_terminal": 1,
+      "current_sensor": "Current Sensor (Three-Phase)",
+      "sensor_outputs_routed_to_workspace": true,
+      "sensor_outputs_routed_to_AEFCNativeController": false
     },
-    "planned_checks": [
-      "Compare routed voltage sensor output with native Bus16_1 Vt envelope",
-      "Compare routed current sensor output with native B16-B17 terminal-1 three-phase current",
-      "Compare all 41 bus voltage and 10 generator-speed trajectories with the no-sensor seed-80 baseline",
-      "Verify passive sensor insertion does not perturb native plant trajectories"
-    ],
+    "compared_trajectories": {
+      "physical_bus_voltage_sections": 41,
+      "generator_speed_channels": 10,
+      "max_bus_voltage_trajectory_abs_difference_pu": 2.644551244657123e-13,
+      "max_generator_speed_trajectory_abs_difference_pu": 3.674838211509268e-14,
+      "plant_trajectory_unchanged": true
+    },
+    "current_sensor_reconciliation": {
+      "phase_permutation": [
+        0,
+        1,
+        2
+      ],
+      "sign": 1,
+      "normalized_max_abs_error": 1.568694773111657e-16,
+      "max_abs_error_A": 9.094947017729282e-13,
+      "matches_native_line_current": true
+    },
+    "voltage_sensor_reconciliation": {
+      "sensor_voltage_channels": 3,
+      "max_abs_relative_envelope_error": 4.440892098500626e-16,
+      "mean_abs_relative_envelope_error": 8.764925748370792e-17,
+      "matches_native_bus_Vt_envelope": true
+    },
     "full_grid_sensor_coverage_complete": false,
     "trusted_sensor_integrity_verified": false,
+    "sensor_calibration_verified": false,
     "sensor_error_bounds_verified": false,
-    "full_network_safety_certified": false
+    "full_network_safety_certified": false,
+    "interpretation": "One Bus16 voltage and one B16-B17 current sensor are now physically inserted and reconciled against native Simscape logs without measurable plant perturbation. This validates the single-point instrumentation path only, not full-grid coverage or sensor trust."
   },
   "full_grid_sensor_insertion_plan": {
     "source_run_id": 45955400747,
@@ -421,7 +488,7 @@
     "line_terminals_composite": 3,
     "transformer_winding_terminals_single_component": 24,
     "special_handling": {
-      "B16 to B17/LConn1": "Branch-specific external insertion preserving the Bus16_1 fault branch; currently under pilot.",
+      "B16 to B17/LConn1": "Single-point Bus16 sensor insertion pilot passed in runs 46379977111 and 46380232349; branch-specific series insertion preserves the Bus16_1 fault branch. This does not imply full-grid coverage.",
       "B19 to B16/RConn1": "Internal line-terminal sensing or validated multi-edge isolation required at split-bus node.",
       "B25 to B26/RConn1": "Internal line-terminal sensing or validated multi-edge isolation required at split-bus node."
     },
@@ -429,7 +496,8 @@
     "sensor_calibration_verified": false,
     "sensor_error_bounds_verified": false,
     "plant_nonperturbation_verified": false,
-    "full_network_safety_certified": false
+    "full_network_safety_certified": false,
+    "single_point_bus16_plant_nonperturbation_verified": true
   },
   "online_controller_oracle_independence": {
     "source_run_id": 45955789106,
@@ -475,5 +543,82 @@
     "sensor_integrity_verified": false,
     "sensor_error_bounds_verified": false,
     "full_network_safety_certified": false
+  },
+  "bus16_fault_pilot": {
+    "source_run_id": 45920175235,
+    "status": "PASS_FAULT_EXPOSURE_AND_SAMPLED_RECOVERY_PILOT",
+    "methods": [
+      "AEFC-Full",
+      "Supervisor-only"
+    ],
+    "paired_pilot_seeds": [
+      0,
+      1
+    ],
+    "fault": {
+      "type": "three-phase ABC",
+      "physical_section": "Bus16_1",
+      "adjacent_line": "B16 to B17",
+      "start_time_s": 5,
+      "duration_s": 0.1,
+      "R_pn_ohm": 0.001,
+      "R_ng_ohm": 0.001
+    },
+    "coverage": {
+      "logical_buses": 39,
+      "physical_bus_sections": 41,
+      "generator_speed_channels": 10,
+      "B16_B17_three_phase_current_channels": 3
+    },
+    "max_bus_relative_deviation_during_fault": 0.999944231675927,
+    "max_generator_speed_normalized_deviation_during_fault": 0.44670511016473,
+    "max_B16_B17_current_A_during_fault": 7115.17167436507,
+    "fault_current_peak_A": 18135.7844686474,
+    "both_methods_exposed_for_both_pilot_seeds": true,
+    "both_methods_recovered_for_both_pilot_seeds": true,
+    "recovery_time_after_fault_clear_s": 2.08333333333333,
+    "recovery_hold_samples": 20,
+    "AEFC_Full_execution_releases": 0,
+    "Supervisor_only_execution_releases": 0,
+    "added_Pref_correction_both_methods": 0,
+    "backup_actions_both_methods": 0,
+    "original_governor_reference_retained": true,
+    "physical_recovery_gain_attributable_to_AEFC_verified": false,
+    "full_network_safety_certified": false,
+    "interpretation": "The frozen fault genuinely exposes the Bus16 recovery set and both methods satisfy the sampled recovery predicate. Strict fail-closed execution prevents AEFC-Full from changing plant actuation; the observed recovery is not evidence of an AEFC-specific physical recovery gain."
+  },
+  "strict_confirmatory_replay": {
+    "source_run_id": 45924335524,
+    "status": "PASS_REPRODUCIBILITY_REPLAY_NOT_INDEPENDENT_PHYSICAL_INFERENCE",
+    "methods": [
+      "AEFC-Full",
+      "Supervisor-only"
+    ],
+    "seeds": [
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89
+    ],
+    "episodes": 20,
+    "all_20_episodes_exposed_and_recovered": true,
+    "all_20_episodes_zero_added_Pref_correction": true,
+    "all_20_episodes_zero_execution_release": true,
+    "all_20_episodes_zero_backup_action": true,
+    "recovery_time_after_fault_clear_s": 2.08333333333333,
+    "physical_trajectory_method_pairing_max_abs_diff": 0,
+    "physical_trajectory_cross_seed_max_abs_diff": 0,
+    "branch_and_fault_current_cross_seed_max_abs_diff": 0,
+    "seed_driven_physical_perturbation": false,
+    "inferential_independent_physical_seed_samples": false,
+    "formal_AEFC_physical_recovery_gain_claim_permitted": false,
+    "full_network_safety_certified": false,
+    "interpretation": "The 80-89 replay confirms protocol execution and reproducibility. Since physical trajectories are identical across methods and seeds, the 20 episodes are not ten independent physical samples and cannot support an inferential AEFC recovery-effect claim."
   }
 }
