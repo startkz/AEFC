@@ -51,7 +51,7 @@ try
    end
   end
   times=[0.10,0.35];
-  attempts=struct([]);
+  attempts=cell(2,1);
   for tix=1:numel(times)
    e=struct('time_s',times(tix),'status','NOT_RUN','error_id','','error_message','', ...
     'state_dimension',0,'input_dimension',0,'output_dimension',0, ...
@@ -60,6 +60,8 @@ try
     ss=linearize(model,io,times(tix));
     [A,B,C,D]=ssdata(ss);
     e.state_dimension=size(A,1);e.input_dimension=size(B,2);e.output_dimension=size(C,1);
+    try,e.state_names=cellstr(ss.StateName);catch,e.state_names={};end
+    try,e.output_names=cellstr(ss.OutputName);catch,e.output_names={};end
     e.finite_linearization=all(isfinite(A),'all')&&all(isfinite(B),'all')&&all(isfinite(C),'all');
     if ~e.finite_linearization || e.input_dimension~=4 || e.output_dimension~=44
      e.status='FAILED_DIMENSION_OR_FINITE_CHECK';
@@ -67,10 +69,10 @@ try
      groups={struct('name','current_4_online_speed','rows',1:4), ...
       struct('name','all_10_generator_speed','rows',5:14), ...
       struct('name','all_30_generator_outputs','rows',15:44)};
-     groupRows=struct([]);
+     groupRows=cell(3,1);
      for gi=1:numel(groups)
       Cg=C(groups{gi}.rows,:);
-      groupRows(gi)=observabilityMetrics(A,Cg,groups{gi}.name); %#ok<AGROW>
+      groupRows{gi}=observabilityMetrics(A,Cg,groups{gi}.name);
      end
      e.channel_groups=groupRows;e.status='LOCAL_LINEARIZED_DIAGNOSTIC_ONLY';
      save(fullfile(res,sprintf('native_local_observability_v10_t%02d.mat',tix)), ...
@@ -79,9 +81,11 @@ try
    catch ME
     e.status='NATIVE_LINEARIZATION_FAILED';e.error_id=ME.identifier;e.error_message=ME.message;
    end
-   if isempty(attempts),attempts=e;else,attempts(end+1)=e;end %#ok<AGROW>
+   attempts{tix}=e;
   end
   info.attempts=attempts;
+  info.state_dimension_varies_across_operating_points=(attempts{1}.state_dimension~=attempts{2}.state_dimension);
+  info.state_dimension_interpretation='Linearization state count is operating-point dependent and includes Simulink/Simscape realization states; it is not a count of independent physical DAE state variables.';
   info.output_map=outputMap;
   info.input_definition='AEFC_NATIVE_CONTROLLER output port 1: four-dimensional native shield correction action';
   info.output_definition='AEFC_OBS_MUX (4 current online speed channels), AEFC_GENALL_MUX (10 speed channels), then 30 native generator Bus Creator source-line outputs (10 speeds, 10 terminal voltages, 10 rotor electrical angles)';
