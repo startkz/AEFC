@@ -48,7 +48,7 @@ pBad=makePacket(contract,[1.0006;1.022;9999],[1.04;1.04;1.04],[3;3;3],true(3,1),
 pBad.auth_tag=aefc_measurement_packet_hmac(pBad,key);
 [~,st,dd]=aefc_trusted_measurement_gateway(pBad,state2,contract,1.04,key);
 assert(dd.status==-18 && isequaln(st,state2));
-pBad=makePacket(contract,[1.5;1.022;100.6],[1.04;1.04;1.04],[3;3;3],true(3,1),key);
+pBad=makePacket(contract,[1.15;1.022;100.6],[1.04;1.04;1.04],[3;3;3],true(3,1),key);
 [~,st,dd]=aefc_trusted_measurement_gateway(pBad,state2,contract,1.04,key);
 assert(dd.status==-19 && isequaln(st,state2));
 
