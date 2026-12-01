@@ -172,7 +172,8 @@ end
 speedAtBase=interp1(sensorSpeed.time_s,sensorSpeed.values_real,baseSpeed.time_s,'linear','extrap');
 speedTrajectoryDiff=max(abs(baseSpeed.values_real(:)-speedAtBase(:)));
 maxBusTrajectoryDiff=max(busTrajectoryDiffs);
-plantUnchanged=maxBusTrajectoryDiff<=1e-5&&speedTrajectoryDiff<=1e-5;
+plantUnchanged=maxBusTrajectoryDiff<=1e-5&&speedTrajectoryDiff<=1e-5&& ...
+ maxBranchCurrentTrajectoryRelativeDiff<=1e-5;
 
 % Validate each voltage sensor against the corresponding native bus Vt envelope.
 voltageMatchRows=repmat(struct('bus_section','','max_abs_relative_envelope_error',NaN, ...
@@ -195,9 +196,20 @@ end
 % Validate inserted branch-terminal current sensors against native bus-port
 % current series. The B16-B17 composite bus port has one unique component mapping
 % and is reconciled separately; the two multi-component split-bus terminals are deferred.
+branchCurrentTrajectoryRelativeDiffs=zeros(numel(currentInfo),1);
+for i=1:numel(currentInfo)
+ rec=currentInfo(i);
+ nativeBase=findGridRow(baseRows,rec.bus_section,rec.current_variable);
+ nativeSensor=findGridRow(sensorRows,rec.bus_section,rec.current_variable);
+ sensorAtBase=interp1(nativeSensor.time_s,nativeSensor.values_real,nativeBase.time_s,'linear','extrap');
+ scale=max(1,max(abs(nativeBase.values_real(:))));
+ branchCurrentTrajectoryRelativeDiffs(i)=max(abs(nativeBase.values_real(:)-sensorAtBase(:)))/scale;
+end
+maxBranchCurrentTrajectoryRelativeDiff=max(branchCurrentTrajectoryRelativeDiffs);
 currentMatchRows=repmat(struct('component','','component_port','', ...
  'bus_section','','bus_port','','composite',false,'match_basis','', ...
- 'normalized_max_abs_error',NaN,'max_abs_error_A',NaN,'matched',false),numel(currentRecords),1);
+ 'normalized_max_abs_error',NaN,'max_abs_error_A',NaN,'phase_permutation',[0 0 0], ...
+ 'polarity_sign',0,'matched',false),numel(currentRecords),1);
 currentData=cell(numel(currentRecords),1);directMatchErrors=[];
 for i=1:numel(currentRecords)
  rec=currentRecords(i);s=readWorkspaceSeries(sensorOut,rec.variable_name);
@@ -207,7 +219,8 @@ for i=1:numel(currentRecords)
   currentMatchRows(i)=struct('component',rec.component,'component_port',rec.component_port, ...
    'bus_section',rec.bus_section,'bus_port',rec.bus_port,'composite',true, ...
    'match_basis','deferred_multi_component_composite_not_inserted', ...
-   'normalized_max_abs_error',NaN,'max_abs_error_A',NaN,'matched',false);
+   'normalized_max_abs_error',NaN,'max_abs_error_A',NaN,'phase_permutation',[0 0 0], ...
+   'polarity_sign',0,'matched',false);
  else
   native=findGridRow(sensorRows,rec.bus_section,rec.current_variable);
   match=bestCurrentMatch(s,native);
@@ -217,7 +230,8 @@ for i=1:numel(currentRecords)
    'bus_section',rec.bus_section,'bus_port',rec.bus_port,'composite',rec.composite, ...
    'match_basis',basis, ...
    'normalized_max_abs_error',match.normalized_max_abs_error, ...
-   'max_abs_error_A',match.max_abs_error_A,'matched',match.normalized_max_abs_error<=1e-3);
+   'max_abs_error_A',match.max_abs_error_A,'phase_permutation',match.phase_permutation, ...
+   'polarity_sign',match.polarity_sign,'matched',match.normalized_max_abs_error<=1e-3);
   directMatchErrors(end+1)=match.normalized_max_abs_error; %#ok<AGROW>
  end
 end
@@ -247,6 +261,7 @@ writetable(struct2table(currentMatchRows),fullfile(outDir,'branch_current_sensor
 save(fullfile(outDir,'full_grid_sensor_insertion_results.mat'), ...
  'voltageRecords','currentRecords','voltageData','currentData', ...
  'baseSpeed','sensorSpeed','busTrajectoryDiffs','speedTrajectoryDiff', ...
+ 'branchCurrentTrajectoryRelativeDiffs','maxBranchCurrentTrajectoryRelativeDiff', ...
  'voltageMatchRows','currentMatchRows','-v7.3');
 directMatches=sum([currentMatchRows.matched]);
 compositeCount=sum([currentMatchRows.composite]);
@@ -279,6 +294,11 @@ audit.composite_current_endpoint_count=compositeCount;
 audit.composite_current_endpoint_reconciliation_pending=numel(pendingCompositeTargets);
 audit.max_bus_voltage_trajectory_difference_pu=maxBusTrajectoryDiff;
 audit.max_generator_speed_trajectory_difference_pu=speedTrajectoryDiff;
+audit.max_branch_current_trajectory_relative_difference=maxBranchCurrentTrajectoryRelativeDiff;
+audit.branch_current_trajectory_unchanged=(maxBranchCurrentTrajectoryRelativeDiff<=1e-5);
+audit.current_sensor_phase_identity_mapping_count=sum(arrayfun(@(x)isequal(x.phase_permutation,[1 2 3]),currentMatchRows));
+audit.current_sensor_positive_polarity_count=sum([currentMatchRows.polarity_sign]==1);
+audit.current_sensor_negative_polarity_count=sum([currentMatchRows.polarity_sign]==-1);
 audit.plant_trajectory_unchanged=plantUnchanged;
 audit.all_133_sensor_blocks_inserted=(audit.inserted_sensor_counts.total==133);
 audit.all_safe_to_insert_sensor_blocks_inserted=(audit.inserted_sensor_counts.total==131);
@@ -291,7 +311,7 @@ audit.sensor_integrity_verified=false;
 audit.full_state_observer_verified=false;
 audit.full_network_safety_certified=false;
 audit.interpretation=['This is a simulation-only passive sensorization preflight. It instruments all 41 physical bus sections and 90 safe-to-insert line/transformer terminals; two split-bus composite line terminals are deferred, ' ...
- 'checks that the original native bus-voltage and generator-speed trajectories are unchanged, and reconciles all 90 inserted current sensor endpoints against native Simscape bus-port current logs, including the B16-B17 endpoint whose composite bus port has a unique component mapping. Two multi-component split-bus line terminals are deferred for a separate internal-node instrumentation design. Sensor outputs are routed ' ...
+ 'checks that the original native bus-voltage, generator-speed and 90 monitored branch-current trajectories are unchanged, records current-sensor phase permutation and polarity, and reconciles all 90 inserted current sensor endpoints against native Simscape bus-port current logs, including the B16-B17 endpoint whose composite bus port has a unique component mapping. Two multi-component split-bus line terminals are deferred for a separate internal-node instrumentation design. Sensor outputs are routed ' ...
  'to workspace sinks only; the controller wiring is unchanged. No sensor calibration, injected error bound, trusted gateway integration, thermal rating, ' ...
  'full-state observer, or full IEEE39 safety certificate is claimed.'];
 audit.status='PASS_131_SAFE_SENSOR_INSERTION_AND_PLANT_NONPERTURBATION_PREFLIGHT';
@@ -302,7 +322,8 @@ writeJson(fullfile(outDir,'full_grid_sensor_insertion_audit_v1.json'),audit);
 writeJson(fullfile(outDir,'full_grid_sensor_insertion_plan_used.json'),plan);
 fprintf('IEEE39 full-grid sensor preflight: %d/133 planned sensors; %d inserted; %d pending split-bus endpoints; %d/41 bus voltage matches; %d/90 current matches; plant unchanged=%d.\\n', ...
  audit.planned_sensor_counts.total_sensor_blocks,audit.inserted_sensor_counts.total, ...
- audit.pending_special_composite_sensor_count,voltageMatches,directMatches,plantUnchanged);
+ audit.pending_special_composite_sensor_count,voltageMatches,directMatches, ...
+ maxBranchCurrentTrajectoryRelativeDiff,plantUnchanged);
 try,set_param(model,'FastRestart','off');catch,end
 try,close_system(model,0);catch,end
 end
@@ -420,16 +441,17 @@ function m=bestCurrentMatch(sensor,native)
 tt=sensor.time_s(:);vs=sensor.values_real;
 nv=interp1(native.time_s(:),native.values_real,tt,'linear','extrap');
 assert(size(vs,2)==3&&size(nv,2)==3,'AEFC:FGCurrentPhase','Current match requires three phases');
-perms3=perms(1:3);best=inf;bestAbs=inf;
+perms3=perms(1:3);best=inf;bestAbs=inf;bestPerm=[1 2 3];bestSign=1;
 for i=1:size(perms3,1)
  for signv=[-1,1]
   e=vs-signv*nv(:,perms3(i,:));
   den=max(max(abs(nv(:))),1e-12);
   score=max(abs(e(:)))/den;
-  if score<best,best=score;bestAbs=max(abs(e(:)));end
+  if score<best,best=score;bestAbs=max(abs(e(:)));bestPerm=perms3(i,:);bestSign=signv;end
  end
 end
-m=struct('normalized_max_abs_error',best,'max_abs_error_A',bestAbs);
+m=struct('normalized_max_abs_error',best,'max_abs_error_A',bestAbs, ...
+ 'phase_permutation',bestPerm,'polarity_sign',bestSign);
 end
 
 function tf=faultConnectedToBus(fault,busPath)
