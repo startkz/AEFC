@@ -172,8 +172,6 @@ end
 speedAtBase=interp1(sensorSpeed.time_s,sensorSpeed.values_real,baseSpeed.time_s,'linear','extrap');
 speedTrajectoryDiff=max(abs(baseSpeed.values_real(:)-speedAtBase(:)));
 maxBusTrajectoryDiff=max(busTrajectoryDiffs);
-plantUnchanged=maxBusTrajectoryDiff<=1e-5&&speedTrajectoryDiff<=1e-5&& ...
- maxBranchCurrentTrajectoryRelativeDiff<=1e-5;
 
 % Validate each voltage sensor against the corresponding native bus Vt envelope.
 voltageMatchRows=repmat(struct('bus_section','','max_abs_relative_envelope_error',NaN, ...
@@ -206,6 +204,8 @@ for i=1:numel(currentInfo)
  branchCurrentTrajectoryRelativeDiffs(i)=max(abs(nativeBase.values_real(:)-sensorAtBase(:)))/scale;
 end
 maxBranchCurrentTrajectoryRelativeDiff=max(branchCurrentTrajectoryRelativeDiffs);
+plantUnchanged=maxBusTrajectoryDiff<=1e-5&&speedTrajectoryDiff<=1e-5&& ...
+ maxBranchCurrentTrajectoryRelativeDiff<=1e-5;
 currentMatchRows=repmat(struct('component','','component_port','', ...
  'bus_section','','bus_port','','composite',false,'match_basis','', ...
  'normalized_max_abs_error',NaN,'max_abs_error_A',NaN,'phase_permutation',[0 0 0], ...
@@ -296,6 +296,7 @@ audit.max_bus_voltage_trajectory_difference_pu=maxBusTrajectoryDiff;
 audit.max_generator_speed_trajectory_difference_pu=speedTrajectoryDiff;
 audit.max_branch_current_trajectory_relative_difference=maxBranchCurrentTrajectoryRelativeDiff;
 audit.branch_current_trajectory_unchanged=(maxBranchCurrentTrajectoryRelativeDiff<=1e-5);
+audit.current_sensor_phase_mapping_resolved_count=sum(arrayfun(@(x)all(x.phase_permutation>0),currentMatchRows));
 audit.current_sensor_phase_identity_mapping_count=sum(arrayfun(@(x)isequal(x.phase_permutation,[1 2 3]),currentMatchRows));
 audit.current_sensor_positive_polarity_count=sum([currentMatchRows.polarity_sign]==1);
 audit.current_sensor_negative_polarity_count=sum([currentMatchRows.polarity_sign]==-1);
@@ -320,7 +321,7 @@ if ~plantUnchanged||voltageMatches~=41||directMatches~=numel(currentRecords)||co
 end
 writeJson(fullfile(outDir,'full_grid_sensor_insertion_audit_v1.json'),audit);
 writeJson(fullfile(outDir,'full_grid_sensor_insertion_plan_used.json'),plan);
-fprintf('IEEE39 full-grid sensor preflight: %d/133 planned sensors; %d inserted; %d pending split-bus endpoints; %d/41 bus voltage matches; %d/90 current matches; plant unchanged=%d.\\n', ...
+fprintf('IEEE39 full-grid sensor preflight: %d/133 planned sensors; %d inserted; %d pending split-bus endpoints; %d/41 bus voltage matches; %d/90 current matches; max branch-current trajectory diff %.3g; plant unchanged=%d.\\n', ...
  audit.planned_sensor_counts.total_sensor_blocks,audit.inserted_sensor_counts.total, ...
  audit.pending_special_composite_sensor_count,voltageMatches,directMatches, ...
  maxBranchCurrentTrajectoryRelativeDiff,plantUnchanged);

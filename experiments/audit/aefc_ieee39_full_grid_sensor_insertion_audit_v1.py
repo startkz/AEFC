@@ -16,7 +16,7 @@ assert d["original_controller_wiring_modified"] is False
 assert d["plant_trajectory_unchanged"] is True, d
 assert d["branch_current_trajectory_unchanged"] is True, d
 assert d["max_branch_current_trajectory_relative_difference"] <= 1e-5, d
-assert d["current_sensor_phase_identity_mapping_count"] + 0 <= 90
+assert d["current_sensor_phase_mapping_resolved_count"]==90
 assert d["current_sensor_positive_polarity_count"] + d["current_sensor_negative_polarity_count"] == 90
 assert d["bus_voltage_sensor_envelope_match_count"]==41, d
 assert d["direct_current_sensor_target_count"]==90, d
