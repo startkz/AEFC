@@ -48,6 +48,9 @@ pBad=makePacket(contract,[1.0006;1.022;9999],[1.04;1.04;1.04],[3;3;3],true(3,1),
 pBad.auth_tag=aefc_measurement_packet_hmac(pBad,key);
 [~,st,dd]=aefc_trusted_measurement_gateway(pBad,state2,contract,1.04,key);
 assert(dd.status==-18 && isequaln(st,state2));
+
+% Keep this rate-violation value inside the plausibility range, so this case
+% reaches the slew gate rather than being rejected earlier by the range gate.
 pBad=makePacket(contract,[1.15;1.022;100.6],[1.04;1.04;1.04],[3;3;3],true(3,1),key);
 [~,st,dd]=aefc_trusted_measurement_gateway(pBad,state2,contract,1.04,key);
 assert(dd.status==-19 && isequaln(st,state2));
@@ -71,7 +74,7 @@ assert(dd.status==-20 && isequaln(st,state2));
 assert(aefc_verify_measurement_packet_hmac(p2,key));
 pTag=p2;pTag.auth_tag(1)='0';
 assert(~aefc_verify_measurement_packet_hmac(pTag,key));
-fprintf('TRUSTED MEASUREMENT GATEWAY SELFTEST PASS: nominal, HMAC tamper, replay, freshness, validity, source/calibration, range, rate, channel-map, and unverified-contract rejection.\\n');
+fprintf('TRUSTED MEASUREMENT GATEWAY SELFTEST PASS: nominal, HMAC tamper, replay, freshness, validity, source/calibration, range, rate, channel-map, and unverified-contract rejection.\n');
 end
 
 function c=syntheticContract
