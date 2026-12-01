@@ -31,7 +31,7 @@ jobs:
       - name: Run gateway, interval estimator, execution adapter and simulation experiment
         uses: matlab-actions/run-command@v3
         with:
-          command: addpath('experiments/matlab'); aefc_trusted_measurement_gateway_selftest; aefc_native_trusted_interval_state_estimator_selftest; aefc_native_certified_step_selftest; aefc_native_trusted_estimate_safe_execution_selftest; aefc_ieee39_partial_state_envelope_selftest; aefc_trusted_online_state_estimation_experiment_v1
+          command: addpath('experiments/matlab'); aefc_run_trusted_online_sim_suite_v1
       - name: Archive complete simulation package
         if: always()
         uses: actions/upload-artifact@v4
@@ -39,6 +39,7 @@ jobs:
           name: AEFC-trusted-online-state-estimation-simulation-v1
           path: |
             results/trusted_online_state_estimation_v1/
+            experiments/matlab/aefc_run_trusted_online_sim_suite_v1.m
             experiments/matlab/aefc_trusted_online_state_estimation_experiment_v1.m
             experiments/matlab/aefc_native_trusted_estimate_safe_execution.m
             experiments/matlab/aefc_native_trusted_estimate_safe_execution_selftest.m
