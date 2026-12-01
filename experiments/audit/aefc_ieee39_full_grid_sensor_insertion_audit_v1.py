@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+import json
+from pathlib import Path
+
+p=Path("results/ieee39_full_grid_sensor_insertion_v1/full_grid_sensor_insertion_audit_v1.json")
+d=json.loads(p.read_text(encoding="utf-8"))
+assert d["inserted_sensor_counts"]["bus_voltage"]==41
+assert d["inserted_sensor_counts"]["line_terminal_current"]==68
+assert d["inserted_sensor_counts"]["transformer_winding_current"]==24
+assert d["inserted_sensor_counts"]["total"]==133
+assert d["all_sensor_outputs_captured"] is True
+assert d["original_controller_wiring_modified"] is False
+assert d["plant_trajectory_unchanged"] is True, d
+assert d["bus_voltage_sensor_envelope_match_count"]==41, d
+assert d["direct_current_sensor_match_count"]==89, d
+assert d["composite_current_endpoint_count"]==3
+assert d["full_network_safety_certified"] is False
+assert d["sensor_calibration_verified"] is False
+assert d["sensor_error_bounds_verified"] is False
+print(json.dumps({
+ "status":d["status"],
+ "inserted_sensor_counts":d["inserted_sensor_counts"],
+ "bus_voltage_sensor_envelope_match_count":d["bus_voltage_sensor_envelope_match_count"],
+ "direct_current_sensor_match_count":d["direct_current_sensor_match_count"],
+ "composite_current_endpoint_reconciliation_pending":d["composite_current_endpoint_reconciliation_pending"],
+ "max_bus_voltage_trajectory_difference_pu":d["max_bus_voltage_trajectory_difference_pu"],
+ "max_generator_speed_trajectory_difference_pu":d["max_generator_speed_trajectory_difference_pu"],
+ "full_network_safety_certified":d["full_network_safety_certified"]
+},indent=2))
