@@ -15,15 +15,17 @@ if ~isstruct(snapshot) || ~isfield(snapshot,'valid') || ~logical(snapshot.valid)
    ~strcmp(char(snapshot.contract_id),char(contract.contract_id))
     return;
 end
+rawChannels=contract.channels;
+if iscell(rawChannels),channels=rawChannels(:);else,channels=num2cell(rawChannels(:));end
 ids=toCellText(snapshot.channel_id);n=numel(ids);
 v=double(snapshot.center(:));lo=double(snapshot.lower(:));hi=double(snapshot.upper(:));
 if n~=36 || numel(v)~=n || numel(lo)~=n || numel(hi)~=n || ...
-        numel(contract.channels)~=n || any(~isfinite([v;lo;hi])) || ...
+        numel(channels)~=n || any(~isfinite([v;lo;hi])) || ...
         any(lo>v) || any(v>hi)
     return;
 end
 contractIds=cell(n,1);
-for k=1:n,contractIds{k}=char(contract.channels(k).channel_id);end
+for k=1:n,contractIds{k}=char(channels{k}.channel_id);end
 if ~isequal(ids(:),contractIds(:)),return;end
 gen=struct('name',{},'bus',{},'rotor_speed',{},'terminal_voltage',{}, ...
  'rotor_electrical_angle',{},'relative_rotor_angle',{});
@@ -36,9 +38,9 @@ for g=1:10
  id=find(strcmp(ids,[prefix '.rotor_electrical_angle']),1);
  if isempty(iw)||isempty(iv)||isempty(id),return;end
  gen(g).name=gNames{g};gen(g).bus=buses{g}; %#ok<AGROW>
- gen(g).rotor_speed=interval(v(iw),lo(iw),hi(iw),contract.channels(iw).unit);
- gen(g).terminal_voltage=interval(v(iv),lo(iv),hi(iv),contract.channels(iv).unit);
- gen(g).rotor_electrical_angle=interval(v(id),lo(id),hi(id),contract.channels(id).unit);
+ gen(g).rotor_speed=interval(v(iw),lo(iw),hi(iw),channels{iw}.unit);
+ gen(g).terminal_voltage=interval(v(iv),lo(iv),hi(iv),channels{iv}.unit);
+ gen(g).rotor_electrical_angle=interval(v(id),lo(id),hi(id),channels{id}.unit);
  if g==1
   gen(g).relative_rotor_angle=interval(0,0,0,contract.channels(id).unit);
  else
@@ -56,7 +58,7 @@ for k=1:3
  id=sprintf('bus16_1.voltage.phase_%s',lower(phases{k}));
  ix=find(strcmp(ids,id),1);if isempty(ix),return;end
  busV(k).center=v(ix);busV(k).lower=lo(ix);busV(k).upper=hi(ix);
- busV(k).unit=safeText(contract.channels(ix).unit);busV(k).phase=phases{k};
+ busV(k).unit=safeText(channels{ix}.unit);busV(k).phase=phases{k};
  id=sprintf('line_b16_b17.current.phase_%s',lower(phases{k}));
  ix=find(strcmp(ids,id),1);if isempty(ix),return;end
  lineI(k).center=v(ix);lineI(k).lower=lo(ix);lineI(k).upper=hi(ix);

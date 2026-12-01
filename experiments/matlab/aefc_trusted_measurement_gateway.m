@@ -38,7 +38,9 @@ if ~isfield(contract,'integrity_mechanism') || ...
         ~strcmpi(char(contract.integrity_mechanism),'HMAC-SHA256')
     diag.status=-10;diag.reason='unsupported or unverified integrity mechanism';return;
 end
-channels=contract.channels;n=numel(channels);
+rawChannels=contract.channels;
+if iscell(rawChannels),channels=rawChannels(:);else,channels=num2cell(rawChannels(:));end
+n=numel(channels);
 neededPacket={'contract_id','channel_id','source_id','value','timestamp_s','sequence','valid','calibration_id','auth_tag'};
 for k=1:numel(neededPacket)
     if ~isfield(packet,neededPacket{k})
@@ -63,7 +65,7 @@ if numel(ids)~=n || numel(unique(ids))~=n || numel(src)~=n || ...
 end
 contractIds=cell(n,1);order=zeros(n,1);
 for i=1:n
-    contractIds{i}=char(channels(i).channel_id);
+    contractIds{i}=char(channels{i}.channel_id);
     idx=find(strcmp(ids,contractIds{i}));
     if numel(idx)~=1
         diag.status=-12;diag.reason='missing, duplicated, or unexpected channel ID';
@@ -99,7 +101,7 @@ epsBound=zeros(n,1);lo=zeros(n,1);hi=zeros(n,1);
 maxAge=zeros(n,1);maxRate=zeros(n,1);plausLo=zeros(n,1);plausHi=zeros(n,1);
 expectedSource=cell(n,1);expectedCalibration=cell(n,1);units=cell(n,1);
 for i=1:n
-    c=channels(i);
+    c=channels{i};
     fields={'error_bound','plausibility_lower','plausibility_upper','max_rate_per_s','max_age_s'};
     for j=1:numel(fields)
         if ~isfield(c,fields{j}) || ~isnumeric(c.(fields{j})) || ...

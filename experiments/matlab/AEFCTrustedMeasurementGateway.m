@@ -40,7 +40,7 @@ methods(Access=protected)
         packet.channel_id=cell(n,1);packet.source_id=cell(n,1);
         packet.calibration_id=cell(n,1);
         for k=1:n
-            packet.channel_id{k}=char(channels(k).channel_id);
+            packet.channel_id{k}=char(channels{k}.channel_id);
             if isfield(channels(k),'source_code') && ...
                     isnumeric(channels(k).source_code) && isscalar(channels(k).source_code) && ...
                     isfinite(channels(k).source_code) && sourceCodes(k)==double(channels(k).source_code)
@@ -116,6 +116,8 @@ methods(Access=private)
     end
     function loadContractAndKey(obj)
         obj.contract=jsondecode(fileread(obj.ContractPath));
+        rawChannels=obj.contract.channels;
+        if iscell(rawChannels),obj.contract.channels=rawChannels(:);else,obj.contract.channels=num2cell(rawChannels(:));end
         assert(numel(obj.contract.channels)==double(obj.ChannelCount), ...
             'AEFC:TrustedGatewayChannelCount','Contract channel count does not match ChannelCount');
         obj.memory=[];

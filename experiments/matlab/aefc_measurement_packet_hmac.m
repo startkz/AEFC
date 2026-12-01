@@ -6,7 +6,8 @@ for k=1:numel(required)
     assert(isfield(packet,required{k}),'AEFC:HMACPacket','Missing packet field %s',required{k});
 end
 contractId=char(packet.contract_id);
-assert(~isempty(contractId) && ~contains(contractId,'|') && ~contains(contractId,sprintf('\\n')), ...
+assert(~isempty(contractId) && ~contains(contractId,'|') && ...
+    ~any(contractId==char(10)) && ~any(contractId==char(13)), ...
     'AEFC:HMACContract','Invalid or delimiter-containing contract ID');
 ids=toCellText(packet.channel_id);src=toCellText(packet.source_id);cal=toCellText(packet.calibration_id);
 v=double(packet.value(:));t=double(packet.timestamp_s(:));q=double(packet.sequence(:));
@@ -27,7 +28,7 @@ assert(numel(keyBytes)>=16,'AEFC:HMACKey','HMAC key must contain at least 128 bi
 [sortedIds,order]=sort(ids);
 assert(numel(unique(sortedIds))==n,'AEFC:HMACDuplicateChannel','Duplicate channel IDs');
 parts=cell(n+2,1);
-parts{1}=['AEFC-MEASUREMENT-PACKET-V1|' char(packet.contract_id)];
+parts{1}='AEFC-MEASUREMENT-PACKET-V1';
 parts{2}=['contract|' contractId];
 for j=1:n
     i=order(j);
