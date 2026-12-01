@@ -39,7 +39,7 @@ if ~isfield(contract,'integrity_mechanism') || ...
     diag.status=-10;diag.reason='unsupported or unverified integrity mechanism';return;
 end
 channels=contract.channels;n=numel(channels);
-neededPacket={'contract_id','channel_id','source_id','value','timestamp_s','sequence','valid','calibration_id','auth_tag'};
+neededPacket={'contract_id','contract_id','channel_id','source_id','value','timestamp_s','sequence','valid','calibration_id','auth_tag'};
 for k=1:numel(neededPacket)
     if ~isfield(packet,neededPacket{k})
         diag.status=-11;diag.reason=['missing packet field: ' neededPacket{k}];return;
@@ -75,7 +75,7 @@ if numel(unique(ids))~=n || any(~ismember(ids,contractIds))
     diag.status=-12;diag.reason='unexpected channel ID';return;
 end
 % Reorder the packet into the frozen contract order before all checks.
-v=v(order);ts=ts(order);seq=seq(order);valid=valid(order);
+v=v(order);ts=ts(order);seq=seq(order);validRaw=validRaw(order);
 src=src(order);cal=cal(order);
 if any(~isfinite(v)) || any(~isfinite(ts)) || any(~isfinite(seq)) || ...
         any(seq<0) || any(seq~=floor(seq)) || ...
