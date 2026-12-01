@@ -30,7 +30,10 @@ assert re.search(r"function\s+\[uShield,diagOut\]\s*=\s*stepImpl\(obj,localPhysi
 assert re.search(r"numel\(zNative\)\s*==\s*4", ctrl)
 assert re.search(r"numel\(packet\)\s*==\s*67", ctrl)
 assert re.search(r"ExploratoryMode\s*=\s*false", ctrl)
-assert re.search(r"properties\s*\(\s*Constant\s*,\s*Access\s*=\s*private\s*\)\s*TrustedMeasurementInputConnected\s*=\s*false", ctrl, re.S)
+private_guard = re.search(r"properties\s*\(\s*Constant\s*,\s*Access\s*=\s*private\s*\)(.*?)\nend", ctrl, re.S)
+assert private_guard and re.search(r"TrustedMeasurementInputConnected\s*=\s*false", private_guard.group(1))
+public_nontunable = re.search(r"properties\s*\(\s*Nontunable\s*\)(.*?)\nend", ctrl, re.S)
+assert public_nontunable and not re.search(r"TrustedMeasurementInputConnected", public_nontunable.group(1))
 assert "aefc_native_certified_execution_step" in ctrl
 assert "aefc_trusted_measurement_gateway(" not in ctrl_code
 assert "if logical(obj.ExploratoryMode)" in ctrl_code
