@@ -43,7 +43,7 @@ jobs:
       - name: Capture and audit 30 generator measurement channels
         uses: matlab-actions/run-command@v3
         with:
-          command: addpath('matlab_r2024b'); addpath('experiments/matlab'); aefc_ieee39_generator_measurement_bus_named_runtime_probe_v3
+          command: addpath('matlab_r2024b'); addpath('experiments/matlab'); aefc_ieee39_bootstrap; aefc_ieee39_generator_measurement_bus_named_runtime_probe_v3
       - name: Audit generator source, order and unit provenance
         shell: bash
         run: |
