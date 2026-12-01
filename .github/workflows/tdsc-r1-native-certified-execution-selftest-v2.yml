@@ -12,6 +12,7 @@ on:
       - 'experiments/matlab/aefc_native_hold_reachability.m'
       - 'experiments/matlab/aefc_native_load_verified_state_contract.m'
       - 'experiments/matlab/aefc_native_certified_step_selftest.m'
+      - 'experiments/matlab/aefc_native_controller_untrusted_input_selftest.m'
 permissions:
   contents: read
 jobs:
@@ -28,7 +29,7 @@ jobs:
       - name: Run synthetic certified-execution and native fail-closed tests
         uses: matlab-actions/run-command@v3
         with:
-          command: addpath('experiments/matlab'); aefc_native_certified_step_selftest
+          command: addpath('experiments/matlab'); aefc_native_certified_step_selftest; aefc_native_controller_untrusted_input_selftest
       - name: Archive execution-contract sources
         if: always()
         uses: actions/upload-artifact@v4
@@ -41,5 +42,6 @@ jobs:
             experiments/matlab/aefc_native_hold_reachability.m
             experiments/matlab/aefc_native_load_verified_state_contract.m
             experiments/matlab/aefc_native_certified_step_selftest.m
+            experiments/matlab/aefc_native_controller_untrusted_input_selftest.m
           if-no-files-found: error
           retention-days: 90
