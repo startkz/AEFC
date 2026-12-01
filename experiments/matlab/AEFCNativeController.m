@@ -15,6 +15,9 @@ classdef AEFCNativeController < matlab.System
 properties(Nontunable)
     ConfigPath = 'configs/ieee39_unpriv_r1.json'
     MappingPath = 'results/ieee39_r2024b/interface_mapping.json'
+    % Set true only after the controller's physical input is wired to the
+    % HMAC/freshness/calibration/error-bound gateway and that wiring is audited.
+    TrustedMeasurementInputConnected = false
 end
 properties
     MethodCode = 7
@@ -55,6 +58,24 @@ methods(Access=protected)
         assert(numel(zNative)==4 && numel(packet)==67 && ...
             all(isfinite(zNative)) && all(isfinite(packet)), ...
             'AEFC:OnlinePacket','Invalid finite four-speed and 67-field online packet');
+        mc=round(double(obj.MethodCode));
+        assert(mc>=1 && mc<=8,'AEFC:MethodCode','Unsupported method code');
+        if ~logical(obj.ExploratoryMode)
+            trustedReady=logical(obj.TrustedMeasurementInputConnected) && ...
+                obj.modelCertificateStatus>0 && isstruct(obj.stateModel) && ...
+                isfield(obj.stateModel,'trusted_measurement_gateway_verified') && ...
+                logical(obj.stateModel.trusted_measurement_gateway_verified);
+            if ~trustedReady
+                % Do not update belief/actor state from raw or uncertified
+                % measurements. Zero is the only additional Pref command.
+                uShield=zeros(4,1);
+                gateStatus=double(obj.modelCertificateStatus);
+                if gateStatus>0,gateStatus=-321;end
+                diagOut=[0;1;0;0;norm(obj.theta,2);0;-1e6;gateStatus; ...
+                    1;0;0;0;0;0;0;double(mc)];
+                return;
+            end
+        end
         c=obj.cfg;
         n=double(c.clients);f=double(c.byzantine_clients);
         assert(n==7 && f==2,'AEFC:OnlinePacketShape','Expected seven reported clients');
@@ -63,8 +84,6 @@ methods(Access=protected)
         updates=reshape(packet(5:32),[4 n]);
         evidence=reshape(packet(33:60),[4 n]);
         ages=packet(61:67);
-        mc=round(double(obj.MethodCode));
-        assert(mc>=1 && mc<=8,'AEFC:MethodCode','Unsupported method code');
         % Age and numerical residuals are receiver-visible. A Byzantine
         % sender can lie about its content; no ground-truth label is read.
         ages=max(0,ages);
@@ -94,9 +113,9 @@ methods(Access=protected)
         end
         obj.belief=beliefNow;
         discrepancy=norm(obsReceived-beliefNow,2);
-        backup=obj.clipVec(-0.05*(obj.Bn')*zLocal,c.action_limit);
+        backupProxy=obj.clipVec(-0.05*(obj.Bn')*zLocal,c.action_limit);
         if mc==8
-            proposal=backup;
+            proposal=backupProxy;
             gateAllowed=false;
             risk=0;dangerous=false;adaptAccepted=false;
             trust=1;
@@ -135,14 +154,17 @@ methods(Access=protected)
         end
         coverage=0;fullSafety=0;
         if logical(obj.ExploratoryMode)
+            backup=backupProxy;
             [uShield,status,proxyMargin,~,proxyPass]= ...
                 aefc_native_execution_contract(zLocal,proposal,backup,obj.Bn,c,false);
         else
-            % STRICT path invokes the fail-closed full-state gate. Missing
-            % certificate premises cause immediate rejection BEFORE the
-            % observer, reachability and input-solver stages. The original
-            % generator PI/governor loops remain active and are not certified.
-            opts=struct('strict',true,'roundoff_inflation',1e-10,'max_passes',4);
+            % The certified backup is deliberately zero incremental Pref:
+            % original governors retain their references. A four-speed
+            % surrogate action is never promoted as an emergency policy.
+            backup=zeros(4,1);
+            if mc==8,proposal=zeros(4,1);end
+            opts=struct('strict',true,'roundoff_inflation',1e-10,'max_passes',4, ...
+                'solver_deadline_seconds',double(obj.stateModel.solver_deadline_seconds));
             [uShield,newMemory,fullDiag]=aefc_native_certified_execution_step( ...
                 obj.statePrior,obj.stateModel,obj.previousCertifiedCommand, ...
                 zLocal,proposal,backup,opts);
@@ -193,6 +215,7 @@ methods(Access=protected)
         s.stateModel=obj.stateModel;s.statePrior=obj.statePrior;
         s.previousCertifiedCommand=obj.previousCertifiedCommand;
         s.modelCertificateStatus=obj.modelCertificateStatus;
+        s.TrustedMeasurementInputConnected=obj.TrustedMeasurementInputConnected;
     end
     function loadObjectImpl(obj,s,wasLocked)
         if isfield(s,'cfg'),obj.cfg=s.cfg;end
@@ -206,6 +229,7 @@ methods(Access=protected)
         if isfield(s,'statePrior'),obj.statePrior=s.statePrior;end
         if isfield(s,'previousCertifiedCommand'),obj.previousCertifiedCommand=s.previousCertifiedCommand;end
         if isfield(s,'modelCertificateStatus'),obj.modelCertificateStatus=s.modelCertificateStatus;end
+        if isfield(s,'TrustedMeasurementInputConnected'),obj.TrustedMeasurementInputConnected=s.TrustedMeasurementInputConnected;end
         loadObjectImpl@matlab.System(obj,s,wasLocked);
         obj.ensureRuntimeState();
     end
