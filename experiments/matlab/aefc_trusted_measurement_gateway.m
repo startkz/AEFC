@@ -39,7 +39,7 @@ if ~isfield(contract,'integrity_mechanism') || ...
     diag.status=-10;diag.reason='unsupported or unverified integrity mechanism';return;
 end
 channels=contract.channels;n=numel(channels);
-neededPacket={'contract_id','contract_id','channel_id','source_id','value','timestamp_s','sequence','valid','calibration_id','auth_tag'};
+neededPacket={'contract_id','channel_id','source_id','value','timestamp_s','sequence','valid','calibration_id','auth_tag'};
 for k=1:numel(neededPacket)
     if ~isfield(packet,neededPacket{k})
         diag.status=-11;diag.reason=['missing packet field: ' neededPacket{k}];return;
