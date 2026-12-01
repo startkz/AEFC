@@ -1,0 +1,60 @@
+name: AEFC trusted online state estimation and safe execution simulation v1
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/tdsc-r1-ieee39-stress-recovery-20261125]
+    paths:
+      - '.github/workflows/tdsc-r1-trusted-online-sim-experiment-v1.yml'
+      - 'experiments/matlab/aefc_trusted_online_state_estimation_experiment_v1.m'
+      - 'experiments/matlab/aefc_native_trusted_estimate_safe_execution.m'
+      - 'experiments/matlab/aefc_native_trusted_estimate_safe_execution_selftest.m'
+      - 'experiments/matlab/aefc_native_trusted_interval_state_estimator.m'
+      - 'experiments/matlab/aefc_native_interval_observer.m'
+      - 'experiments/matlab/aefc_native_full_state_contract.m'
+      - 'experiments/matlab/aefc_native_hold_reachability.m'
+      - 'experiments/matlab/aefc_trusted_measurement_gateway.m'
+      - 'experiments/matlab/aefc_measurement_packet_hmac.m'
+      - 'experiments/matlab/aefc_verify_measurement_packet_hmac.m'
+permissions:
+  contents: read
+jobs:
+  simulation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2024b
+          products: Simulink
+          cache: true
+      - name: Run gateway, interval estimator, execution adapter and simulation experiment
+        uses: matlab-actions/run-command@v3
+        with:
+          command: addpath('experiments/matlab'); aefc_trusted_measurement_gateway_selftest; aefc_native_trusted_interval_state_estimator_selftest; aefc_native_certified_step_selftest; aefc_native_trusted_estimate_safe_execution_selftest; aefc_ieee39_partial_state_envelope_selftest; aefc_trusted_online_state_estimation_experiment_v1
+      - name: Archive complete simulation package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AEFC-trusted-online-state-estimation-simulation-v1
+          path: |
+            results/trusted_online_state_estimation_v1/
+            experiments/matlab/aefc_trusted_online_state_estimation_experiment_v1.m
+            experiments/matlab/aefc_native_trusted_estimate_safe_execution.m
+            experiments/matlab/aefc_native_trusted_estimate_safe_execution_selftest.m
+            experiments/matlab/aefc_native_trusted_interval_state_estimator.m
+            experiments/matlab/aefc_native_trusted_interval_state_estimator_selftest.m
+            experiments/matlab/aefc_native_interval_observer.m
+            experiments/matlab/aefc_native_interval_observer_selftest.m
+            experiments/matlab/aefc_native_full_state_contract.m
+            experiments/matlab/aefc_native_hold_reachability.m
+            experiments/matlab/aefc_native_certified_execution_step.m
+            experiments/matlab/aefc_native_certified_step_selftest.m
+            experiments/matlab/aefc_measurement_packet_hmac.m
+            experiments/matlab/aefc_verify_measurement_packet_hmac.m
+            experiments/matlab/aefc_trusted_measurement_gateway.m
+            experiments/matlab/aefc_trusted_measurement_gateway_selftest.m
+            configs/ieee39_trusted_measurement_contract_v1.json
+            docs/tdsc-r1/Trusted_Online_Measurement_and_Verifiable_Execution_20261201.md
+          if-no-files-found: warn
+          retention-days: 90
