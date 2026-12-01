@@ -21,7 +21,7 @@ def flatten_names(value):
 
 def canonical_component(value):
     base = str(value).rstrip("/").split("/")[-1].strip()
-    return re.sub(r"\\s+", "_", base)
+    return re.sub(r"\s+", "_", base)
 
 line_components = {canonical_component(x) for x in flatten_names(data.get("line_component_names", []))}
 transformer_components = {canonical_component(x) for x in flatten_names(data.get("transformer_component_names", []))}
@@ -229,5 +229,5 @@ report = {
     ),
 }
 output.parent.mkdir(parents=True, exist_ok=True)
-output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 print(json.dumps({k: v for k, v in report.items() if k not in ("bus_port_map", "branch_component_endpoints")}, indent=2))
