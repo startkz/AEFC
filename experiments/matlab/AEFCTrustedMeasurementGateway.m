@@ -62,7 +62,10 @@ methods(Access=protected)
         if numel(authTagBytes)==32 && all(isfinite(double(authTagBytes(:)))) && ...
                 all(double(authTagBytes(:))>=0 & double(authTagBytes(:))<=255)
             b=uint8(round(double(authTagBytes(:))));
-            packet.auth_tag=lower(reshape(dec2hex(b,2).',1,[]));
+            tagHex=reshape(dec2hex(b,2).',1,[]);
+            upperHex=tagHex>='A' & tagHex<='F';
+            tagHex(upperHex)=char(double(tagHex(upperHex))+32);
+            packet.auth_tag=tagHex;
         else
             packet.auth_tag='';
         end
