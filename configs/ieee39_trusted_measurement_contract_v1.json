@@ -24,7 +24,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen1.terminal_voltage",
@@ -43,7 +45,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen1.rotor_electrical_angle",
@@ -62,7 +66,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen2.rotor_speed",
@@ -81,7 +87,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen2.terminal_voltage",
@@ -100,7 +108,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen2.rotor_electrical_angle",
@@ -119,7 +129,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen3.rotor_speed",
@@ -138,7 +150,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen3.terminal_voltage",
@@ -157,7 +171,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen3.rotor_electrical_angle",
@@ -176,7 +192,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen4.rotor_speed",
@@ -195,7 +213,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen4.terminal_voltage",
@@ -214,7 +234,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen4.rotor_electrical_angle",
@@ -233,7 +255,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen5.rotor_speed",
@@ -252,7 +276,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen5.terminal_voltage",
@@ -271,7 +297,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen5.rotor_electrical_angle",
@@ -290,7 +318,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen6.rotor_speed",
@@ -309,7 +339,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen6.terminal_voltage",
@@ -328,7 +360,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen6.rotor_electrical_angle",
@@ -347,7 +381,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen7.rotor_speed",
@@ -366,7 +402,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen7.terminal_voltage",
@@ -385,7 +423,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen7.rotor_electrical_angle",
@@ -404,7 +444,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen8.rotor_speed",
@@ -423,7 +465,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen8.terminal_voltage",
@@ -442,7 +486,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen8.rotor_electrical_angle",
@@ -461,7 +507,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen9.rotor_speed",
@@ -480,7 +528,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen9.terminal_voltage",
@@ -499,7 +549,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen9.rotor_electrical_angle",
@@ -518,7 +570,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen10.rotor_speed",
@@ -537,7 +591,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen10.terminal_voltage",
@@ -556,7 +612,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "gen10.rotor_electrical_angle",
@@ -575,7 +633,9 @@
       "error_bound_verified": false,
       "runtime_channel_index": null,
       "runtime_field_name_verified": false,
-      "runtime_unit_verified": false
+      "runtime_unit_verified": false,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "bus16_1.voltage.phase_a",
@@ -598,7 +658,9 @@
         46380232349,
         46379977111
       ],
-      "sensor_reconciliation_verified": true
+      "sensor_reconciliation_verified": true,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "bus16_1.voltage.phase_b",
@@ -621,7 +683,9 @@
         46380232349,
         46379977111
       ],
-      "sensor_reconciliation_verified": true
+      "sensor_reconciliation_verified": true,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "bus16_1.voltage.phase_c",
@@ -644,7 +708,9 @@
         46380232349,
         46379977111
       ],
-      "sensor_reconciliation_verified": true
+      "sensor_reconciliation_verified": true,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "line_b16_b17.current.phase_a",
@@ -667,7 +733,9 @@
         46380232349,
         46379977111
       ],
-      "sensor_reconciliation_verified": true
+      "sensor_reconciliation_verified": true,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "line_b16_b17.current.phase_b",
@@ -690,7 +758,9 @@
         46380232349,
         46379977111
       ],
-      "sensor_reconciliation_verified": true
+      "sensor_reconciliation_verified": true,
+      "source_code": null,
+      "calibration_code": null
     },
     {
       "channel_id": "line_b16_b17.current.phase_c",
@@ -713,7 +783,9 @@
         46380232349,
         46379977111
       ],
-      "sensor_reconciliation_verified": true
+      "sensor_reconciliation_verified": true,
+      "source_code": null,
+      "calibration_code": null
     }
   ],
   "integrity_mechanism": "HMAC-SHA256",
@@ -751,5 +823,9 @@
     "HMAC on an acquisition packet does not prove the physical sensor itself is uncompromised.",
     "Bus16 sensor-to-Simscape agreement verifies signal wiring and numerical consistency, not real sensor calibration or uncertainty.",
     "A valid partial measurement snapshot cannot authorize any full-network control action."
-  ]
+  ],
+  "simulink_gateway_block": "experiments/matlab/AEFCTrustedMeasurementGateway.m",
+  "simulink_gateway_block_selftest": "experiments/matlab/aefc_trusted_measurement_gateway_block_selftest.m",
+  "simulink_gateway_block_connected": false,
+  "source_and_calibration_codes_assigned": false
 }
