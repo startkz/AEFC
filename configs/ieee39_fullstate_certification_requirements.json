@@ -681,6 +681,14 @@
       "actuation_authorized": false
     },
     "full_network_coverage": false,
-    "promotion_rule": "A valid 36-channel measurement snapshot is a partial observed-state envelope only. It cannot authorize IEEE39-wide actuation until the complete nonlinear DAE state map, all safety predicates, actuator limits, sampled/intersample reachability, and independently verified backup behavior are established."
+    "promotion_rule": "A valid 36-channel measurement snapshot is a partial observed-state envelope only. It cannot authorize IEEE39-wide actuation until the complete nonlinear DAE state map, all safety predicates, actuator limits, sampled/intersample reachability, and independently verified backup behavior are established.",
+    "contract_path": "configs/ieee39_trusted_measurement_contract_v1.json",
+    "key_provisioning_verified": false,
+    "sensor_origin_authentication_verified": false,
+    "gateway_connected_to_aefc_native_controller": false,
+    "partial_state_envelope_implementation": true,
+    "partial_state_envelope_selftest_pending": true,
+    "full_network_coverage_verified": false,
+    "actuation_authorized": false
   }
 }
