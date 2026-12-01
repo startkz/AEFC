@@ -195,9 +195,9 @@ for i=1:41
   'native_unit',native.unit,'matched',er<=0.02);
 end
 
-% Validate non-composite branch-terminal current sensors against native bus-port
-% current series. The three composite endpoints are captured but kept separate:
-% their bus-port current is an aggregate, not a branch-specific reference.
+% Validate inserted branch-terminal current sensors against native bus-port
+% current series. The B16-B17 composite bus port has one unique component mapping
+% and is reconciled separately; the two multi-component split-bus terminals are deferred.
 currentMatchRows=repmat(struct('component','','component_port','', ...
  'bus_section','','bus_port','','composite',false,'match_basis','', ...
  'normalized_max_abs_error',NaN,'max_abs_error_A',NaN,'matched',false),numel(currentRecords),1);
@@ -303,7 +303,7 @@ if ~plantUnchanged||voltageMatches~=41||directMatches~=numel(currentRecords)||co
 end
 writeJson(fullfile(outDir,'full_grid_sensor_insertion_audit_v1.json'),audit);
 writeJson(fullfile(outDir,'full_grid_sensor_insertion_plan_used.json'),plan);
-fprintf('IEEE39 full-grid sensor preflight: %d/133 planned sensors; %d inserted; %d pending split-bus endpoints; %d/41 bus voltage matches; %d/89 direct current matches; plant unchanged=%d.\\n', ...
+fprintf('IEEE39 full-grid sensor preflight: %d/133 planned sensors; %d inserted; %d pending split-bus endpoints; %d/41 bus voltage matches; %d/90 current matches; plant unchanged=%d.\\n', ...
  audit.planned_sensor_counts.total_sensor_blocks,audit.inserted_sensor_counts.total, ...
  audit.pending_special_composite_sensor_count,voltageMatches,directMatches,plantUnchanged);
 try,set_param(model,'FastRestart','off');catch,end
