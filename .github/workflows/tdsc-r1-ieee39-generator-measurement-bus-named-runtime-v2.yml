@@ -1,4 +1,5 @@
 name: TDSC-R1 named runtime generator measurement bus probe v2
+# Re-run after Dataset taps were moved into each owning generator subsystem (2026-12-01).
 on:
   workflow_dispatch:
   push:
