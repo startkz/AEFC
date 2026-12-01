@@ -29,10 +29,13 @@ methods(Access=protected)
         sequences=double(sequences(:));validMask=logical(validMask(:));
         sourceCodes=double(sourceCodes(:));calibrationCodes=double(calibrationCodes(:));
         if numel(rawValues)~=n || numel(timestamps)~=n || numel(sequences)~=n || ...
-           numel(validMask)~=n || numel(sourceCodes)~=n || numel(calibrationCodes)~=n
+           numel(validRaw)~=n || numel(sourceCodes)~=n || numel(calibrationCodes)~=n || ...
+           any(~isfinite([rawValues;timestamps;sequences;validRaw;sourceCodes;calibrationCodes])) || ...
+           any(validRaw~=0 & validRaw~=1)
             center=zeros(n,1);lower=-inf(n,1);upper=inf(n,1);
             status=[-11;0;0;0;0;0;0;0];return;
         end
+        validMask=logical(validRaw);
         channels=obj.contract.channels;
         packet.channel_id=cell(n,1);packet.source_id=cell(n,1);
         packet.calibration_id=cell(n,1);
