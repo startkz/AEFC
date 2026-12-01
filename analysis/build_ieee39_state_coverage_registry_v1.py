@@ -118,7 +118,7 @@ def main():
         "registry_id":"AEFC-IEEE39-STATE-COVERAGE-REGISTRY-V1",
         "model":gen["model"],
         "evidence_mode":"native IEEE39 simulation instrumentation inventory; not a physical sensor certification",
-        "status":"PASS_PHYSICAL_INSTRUMENTATION_COVERAGE_REGISTRY_ONLY" if sensor_pass else "PENDING_OR_PARTIAL_SENSOR_INSERTION",
+        "status":"PASS_SIMULATION_INSTRUMENTATION_COVERAGE_REGISTRY_ONLY" if sensor_pass else "PENDING_OR_PARTIAL_SENSOR_INSERTION",
         "generator_candidate_measurements":{
             "count":len(channels),
             "source_role_order_verified":gen["source_role_order_verified"],
@@ -194,20 +194,19 @@ def main():
             "actuation_authorized":False
         },
         "required_next_evidence":[
-            "Resolve physical source-unit semantics and scaling for w, Vt and theta; converter Unit=1 alone is insufficient.",
-            "Design internal-node current sensor insertion for the two multi-component split-bus endpoints.",
-            "Establish per-channel calibration and injected bounded-error contracts; do not equate simulation noise bounds with field calibration.",
-            "Verify time synchronization, source identity, key provisioning, HMAC ingress and replay protection on the native sensorized model.",
-            "Map branch current magnitudes to independently sourced line and transformer thermal ratings.",
-            "Align the linearized realization state vector with the native nonlinear DAE/Simulink state inventory before claiming hidden-state estimation.",
-            "Validate estimator error coverage against native simulator ground truth under independent seeds and operating points.",
-            "Connect the trusted gateway and estimator to the controller only after all required trust and safety gates pass."
+            "Complete internal-node series-current sensor insertion for B19 to B16 at Bus16_1 and B25 to B26 at Bus26_1; reconcile phase and polarity against independent Simscape component-current series.",
+            "The 0.1% bounded-error contract and HMAC/replay/freshness/plausibility tests are simulation-only; obtain independent field calibration, sensor error bounds, hardware key provisioning and time-synchronization evidence before deployment claims.",
+            "Map measured branch-current magnitudes to independently sourced line and transformer thermal ratings; thermal-limit coverage is not yet validated.",
+            "Complete the native DAE/Simulink state map: 67 named generator AVR/governor state paths match the linearization, but 271/258 generic STATE_1 coordinates remain without physical block-path identities.",
+            "Validate observer error bounds and state-estimation coverage against native simulator ground truth across independent physical disturbance seeds and operating points.",
+            "Verify actuator maps, nonlinear reachable sets, intersample safety tubes and independent emergency-governor viability before any execution release.",
+            "Connect the trusted gateway and estimator to the controller only after the measurement, state, model-error and execution-safety gates are independently satisfied."
         ],
         "non_claims":[
             "The 423 candidate scalar measurements are not 423 independently calibrated or authenticated sensors.",
             "The 30 generator outputs are candidate channels; only four speed channels are currently connected to the native controller.",
             "The 41 bus voltage sensor paths and 90 current sensor paths are simulation-only instrumentations.",
-            "A physical sensor insertion and trajectory match does not establish calibration, error bounds, trust, observability or safety.",
+            "A simulation-only sensor insertion, synthetic error-envelope test and trajectory match do not establish field calibration, physical sensor integrity, full-state observability or network safety.",
             "No complete IEEE39 state observer or full-network safety certificate is established."
         ]
     }
