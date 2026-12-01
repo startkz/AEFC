@@ -18,6 +18,11 @@ class NativeFullstateReadinessTest(unittest.TestCase):
         self.assertTrue(any('ONLINE_OBSERVER' in x for x in report['blocking_requirements']))
         self.assertTrue(any('NONLINEAR_INTERSAMPLE' in x for x in report['blocking_requirements']))
         self.assertTrue(any('EMERGENCY' in x for x in report['blocking_requirements']))
+        self.assertIn('NO_TRUSTED_MEASUREMENT_GATEWAY', report['blocking_requirements'])
+        self.assertIn('NO_SENSOR_ERROR_BOUNDS', report['blocking_requirements'])
+        self.assertIn('TRUSTED_GATEWAY_NOT_CONNECTED_TO_CONTROLLER', report['blocking_requirements'])
+        self.assertIn('NO_VERIFIED_ACTUATOR_MAP', report['blocking_requirements'])
+        self.assertIn('UNCERTIFIED_EMERGENCY_CONTROL:backup_policy_verified', report['blocking_requirements'])
 
     def test_manuscript_cannot_set_certification_true_without_evidence(self):
         c=json.loads(REG.read_text())
