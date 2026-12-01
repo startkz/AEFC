@@ -6,7 +6,7 @@ function aefc_ieee39_local_observability_probe_v10
 repo=pwd;res=fullfile(repo,'results','ieee39_safety_mapping');
 if ~exist(res,'dir'),mkdir(res);end
 info=struct('model','IEEE39BusSystem_AEFCUnpriv', ...
- 'online_measurement_channels',4,'linearization_actuation_inputs',4,'offline_speed_outputs',10, ...
+ 'online_measurement_channels',4,'linearization_controller_measurement_inputs',4,'offline_speed_outputs',10, ...
  'native_generator_measurement_outputs',30,'full_network_observer_verified',false, ...
  'index_one_DAE_validated',false,'bounded_nonlinear_model_residual_verified',false, ...
  'guaranteed_intersample_tube',false,'status','NOT_STARTED');
@@ -28,10 +28,10 @@ try
   ctrl=[model '/AEFC_NATIVE_CONTROLLER'];
   ctrlPH=get_param(ctrl,'PortHandles');
   assert(numel(ctrlPH.Outport)==2,'AEFC:V10ControllerPorts','Expected native controller action and diagnostic outputs');
-  % Cut the controller's four-dimensional correction output and treat it as
-  % an exogenous actuator-side plant input. The previous cut at controller
-  % input 1 did not represent an open-loop actuator-input observability test.
-  io(1)=linio(ctrl,1,'output');
+  % The four-dimensional controller measurement input is the external
+  % excitation point. The resulting A matrix describes the local closed-loop
+  % plant/controller realization, not an open-loop plant-only model.
+  io(1)=linio(ctrl,1,'input');
   io(2)=linio([model '/AEFC_OBS_MUX'],1,'output');
   io(3)=linio([model '/AEFC_GENALL_MUX'],1,'output');
   roleNames={'rotor_speed','terminal_voltage','rotor_electrical_angle'};
@@ -91,7 +91,7 @@ try
   info.state_dimension_varies_across_operating_points=(attempts{1}.state_dimension~=attempts{2}.state_dimension);
   info.state_dimension_interpretation='Linearization state count is operating-point dependent and includes Simulink/Simscape realization states; it is not a count of independent physical DAE state variables.';
   info.output_map=outputMap;
-  info.input_definition='AEFC_NATIVE_CONTROLLER output port 1: four-dimensional native shield correction action; linearization input cut at actuator-side correction output';
+  info.input_definition='AEFC_NATIVE_CONTROLLER input port 1: four-dimensional current speed measurement vector; local closed-loop plant/controller linearization';
   info.output_definition='AEFC_OBS_MUX (4 current online speed channels), AEFC_GENALL_MUX (10 speed channels), then 30 native generator Bus Creator source-line outputs (10 speeds, 10 terminal voltages, 10 rotor electrical angles)';
   info.status='DIAGNOSTIC_ATTEMPTS_COMPLETED';
  end
