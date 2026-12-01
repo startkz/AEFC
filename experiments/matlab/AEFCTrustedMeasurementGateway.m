@@ -26,7 +26,7 @@ methods(Access=protected)
         obj.ensureLoaded();
         n=double(obj.ChannelCount);
         rawValues=double(rawValues(:));timestamps=double(timestamps(:));
-        sequences=double(sequences(:));validMask=logical(validMask(:));
+        sequences=double(sequences(:));validRaw=double(validMask(:));
         sourceCodes=double(sourceCodes(:));calibrationCodes=double(calibrationCodes(:));
         if numel(rawValues)~=n || numel(timestamps)~=n || numel(sequences)~=n || ...
            numel(validRaw)~=n || numel(sourceCodes)~=n || numel(calibrationCodes)~=n || ...
