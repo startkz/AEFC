@@ -55,12 +55,12 @@ phases={'A','B','C'};
 for k=1:3
  id=sprintf('bus16_1.voltage.phase_%s',lower(phases{k}));
  ix=find(strcmp(ids,id),1);if isempty(ix),return;end
- busV(k)=interval(v(ix),lo(ix),hi(ix),contract.channels(ix).unit);
- busV(k).phase=phases{k};
+ busV(k).center=v(ix);busV(k).lower=lo(ix);busV(k).upper=hi(ix);
+ busV(k).unit=safeText(contract.channels(ix).unit);busV(k).phase=phases{k};
  id=sprintf('line_b16_b17.current.phase_%s',lower(phases{k}));
  ix=find(strcmp(ids,id),1);if isempty(ix),return;end
- lineI(k)=interval(v(ix),lo(ix),hi(ix),contract.channels(ix).unit);
- lineI(k).phase=phases{k};
+ lineI(k).center=v(ix);lineI(k).lower=lo(ix);lineI(k).upper=hi(ix);
+ lineI(k).unit=safeText(contract.channels(ix).unit);lineI(k).phase=phases{k};
 end
 partial.valid=true;
 partial.contract_id=char(contract.contract_id);
