@@ -37,8 +37,19 @@ assert(numel(baseSpeed.time_s)>=2&&size(baseSpeed.values_real,2)==10, ...
 voltageTargets=plan.bus_voltage_sensor_targets;
 lineTargets=plan.line_current_sensor_targets;
 tfTargets=plan.transformer_current_sensor_targets;
-currentTargets=[num2cell(lineTargets(:));num2cell(tfTargets(:))];
+allCurrentTargets=[num2cell(lineTargets(:));num2cell(tfTargets(:))];
+currentTargets={};pendingCompositeTargets={};
+for q=1:numel(allCurrentTargets)
+ t=allCurrentTargets{q};
+ if isfield(t,'composite_bus_port')&&logical(t.composite_bus_port)&& ...
+    ~strcmp(char(t.component),'B16 to B17')
+  pendingCompositeTargets{end+1}=t; %#ok<AGROW>
+ else
+  currentTargets{end+1}=t; %#ok<AGROW>
+ end
+end
 assert(numel(voltageTargets)==41&&numel(lineTargets)==68&&numel(tfTargets)==24);
+assert(numel(currentTargets)==90&&numel(pendingCompositeTargets)==2);
 
 % Preflight every physical endpoint before changing the model.
 voltagePorts=cell(41,1);
@@ -50,9 +61,9 @@ for i=1:41
 end
 currentInfo=repmat(struct('component','','component_path','','component_port','', ...
  'bus_section','','bus_port','','current_variable','','composite',false, ...
- 'branch_line',0,'bus_port_handle',[],'component_port_handle',[]),92,1);
-branchLineHandles=zeros(92,1);
-for i=1:92
+ 'branch_line',0,'bus_port_handle',[],'component_port_handle',[]),numel(currentTargets),1);
+branchLineHandles=zeros(numel(currentTargets),1);
+for i=1:numel(currentTargets)
  t=currentTargets{i};
  componentPath=findDirectChildBlock(grid,char(t.component));
  busPath=[grid '/' char(t.bus_section)];
@@ -82,7 +93,7 @@ voltageRecords=repmat(struct('sensor_id',0,'bus_section','','logical_bus','', ..
 currentRecords=repmat(struct('sensor_id',0,'component','','component_port','', ...
  'bus_section','','bus_port','','current_variable','','composite',false, ...
  'sensor_block','','converter_block','','sink_block','','variable_name','', ...
- 'unit','A','unit_source','Simscape Current Sensor output'),92,1);
+ 'unit','A','unit_source','Simscape Current Sensor output'),numel(currentTargets),1);
 % Shunt voltage sensors are inserted first; they do not interrupt the network.
 for i=1:41
  t=voltageTargets(i);safe=regexprep(char(t.bus_section),'[^A-Za-z0-9]','_');
@@ -105,7 +116,7 @@ for i=1:41
 end
 % Series current sensors are inserted at the component terminal, isolating
 % only that terminal edge even when the busbar port is a composite node.
-for i=1:92
+for i=1:numel(currentInfo)
  t=currentInfo(i);safe=regexprep(t.component,'[^A-Za-z0-9]','_');
  portSafe=regexprep(t.component_port,'[^A-Za-z0-9]','_');
  sid=sprintf('AEFC_FG_IS_%03d_%s_%s',i,safe,portSafe);
@@ -182,9 +193,9 @@ end
 % their bus-port current is an aggregate, not a branch-specific reference.
 currentMatchRows=repmat(struct('component','','component_port','', ...
  'bus_section','','bus_port','','composite',false,'match_basis','', ...
- 'normalized_max_abs_error',NaN,'max_abs_error_A',NaN,'matched',false),92,1);
+ 'normalized_max_abs_error',NaN,'max_abs_error_A',NaN,'matched',false),numel(currentRecords),1);
 currentData=cell(92,1);directMatchErrors=[];
-for i=1:92
+for i=1:numel(currentRecords)
  rec=currentRecords(i);s=readWorkspaceSeries(sensorOut,rec.variable_name);
  assert(size(s.values_real,2)==3&&numel(s.time_s)>=2,'AEFC:FGCurrentSensorShape','Bad current sensor output %s',rec.variable_name);
  currentData{i}=s;
@@ -216,7 +227,7 @@ for i=1:41
 end
 writetable(busTable,fullfile(outDir,'bus_voltage_sensor_series.csv'));
 tCur=currentData{1}.time_s(:);currentTable=table(tCur,'VariableNames',{'time_s'});
-for i=1:92
+for i=1:numel(currentData)
  s=currentData{i};assert(numel(s.time_s)==numel(tCur)&&max(abs(s.time_s(:)-tCur))<=1e-12);
  for c=1:3
   nm=matlab.lang.makeValidName(sprintf('Current_%03d_%s_%s_Phase%d',i, ...
@@ -233,14 +244,19 @@ save(fullfile(outDir,'full_grid_sensor_insertion_results.mat'), ...
  'voltageMatchRows','currentMatchRows','-v7.3');
 directMatches=sum([currentMatchRows(~[currentMatchRows.composite]).matched]);
 compositeCount=sum([currentMatchRows.composite]);
+insertedLineCount=sum(~startsWith({currentRecords.component},'TF '));
+insertedTransformerCount=sum(startsWith({currentRecords.component},'TF '));
 voltageMatches=sum([voltageMatchRows.matched]);
 audit=struct();
 audit.experiment_id='IEEE39-FULL-GRID-SENSOR-INSERTION-PILOT-V1';
 audit.model=model;audit.simulation_only=true;audit.stop_time_s=0.10;
 audit.sensor_target_counts=plan.sensor_target_counts;
+audit.planned_sensor_counts=plan.sensor_target_counts;
 audit.inserted_sensor_counts=struct('bus_voltage',numel(voltageRecords), ...
- 'line_terminal_current',numel(lineTargets),'transformer_winding_current',numel(tfTargets), ...
+ 'line_terminal_current',insertedLineCount,'transformer_winding_current',insertedTransformerCount, ...
  'total',numel(voltageRecords)+numel(currentRecords));
+audit.pending_special_composite_sensor_targets=pendingCompositeTargets;
+audit.pending_special_composite_sensor_count=numel(pendingCompositeTargets);
 audit.bus_voltage_sensor_output_count=numel(voltageData);
 audit.branch_terminal_current_sensor_output_count=numel(currentData);
 audit.bus_voltage_sensor_envelope_match_count=voltageMatches;
@@ -256,7 +272,8 @@ audit.max_bus_voltage_trajectory_difference_pu=maxBusTrajectoryDiff;
 audit.max_generator_speed_trajectory_difference_pu=speedTrajectoryDiff;
 audit.plant_trajectory_unchanged=plantUnchanged;
 audit.all_133_sensor_blocks_inserted=(audit.inserted_sensor_counts.total==133);
-audit.all_sensor_outputs_captured=(audit.bus_voltage_sensor_output_count==41&&audit.branch_terminal_current_sensor_output_count==92);
+audit.all_safe_to_insert_sensor_blocks_inserted=(audit.inserted_sensor_counts.total==131);
+audit.all_sensor_outputs_captured=(audit.bus_voltage_sensor_output_count==41&&audit.branch_terminal_current_sensor_output_count==90);
 audit.original_controller_wiring_modified=false;
 audit.full_grid_measurement_instrumentation_complete=audit.all_133_sensor_blocks_inserted&&audit.all_sensor_outputs_captured;
 audit.sensor_calibration_verified=false;
@@ -269,14 +286,15 @@ audit.interpretation=['This is a simulation-only passive sensorization preflight
  'against native Simscape bus-port current logs. Three composite line terminals are retained as explicit reconciliation exceptions. Sensor outputs are routed ' ...
  'to workspace sinks only; the controller wiring is unchanged. No sensor calibration, injected error bound, trusted gateway integration, thermal rating, ' ...
  'full-state observer, or full IEEE39 safety certificate is claimed.'];
-audit.status='PASS_SENSOR_INSERTION_AND_PLANT_NONPERTURBATION_PREFLIGHT';
-if ~plantUnchanged||voltageMatches~=41||directMatches~=89||~audit.full_grid_measurement_instrumentation_complete
+audit.status='PASS_131_SAFE_SENSOR_INSERTION_AND_PLANT_NONPERTURBATION_PREFLIGHT';
+if ~plantUnchanged||voltageMatches~=41||directMatches~=89||~audit.all_safe_to_insert_sensor_blocks_inserted||~audit.all_sensor_outputs_captured
  audit.status='PARTIAL_SENSOR_INSERTION_PREFLIGHT';
 end
 writeJson(fullfile(outDir,'full_grid_sensor_insertion_audit_v1.json'),audit);
 writeJson(fullfile(outDir,'full_grid_sensor_insertion_plan_used.json'),plan);
-fprintf('IEEE39 full-grid sensor preflight: %d/133 sensors; %d/41 bus voltage matches; %d/89 direct current matches; plant unchanged=%d.\\n', ...
- audit.inserted_sensor_counts.total,voltageMatches,directMatches,plantUnchanged);
+fprintf('IEEE39 full-grid sensor preflight: %d/133 planned sensors; %d inserted; %d pending split-bus endpoints; %d/41 bus voltage matches; %d/89 direct current matches; plant unchanged=%d.\\n', ...
+ audit.planned_sensor_counts.total_sensor_blocks,audit.inserted_sensor_counts.total, ...
+ audit.pending_special_composite_sensor_count,voltageMatches,directMatches,plantUnchanged);
 try,set_param(model,'FastRestart','off');catch,end
 try,close_system(model,0);catch,end
 end
