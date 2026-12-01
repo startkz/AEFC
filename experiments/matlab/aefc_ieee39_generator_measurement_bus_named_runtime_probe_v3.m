@@ -10,6 +10,10 @@ if ~exist(outDir,'dir'),mkdir(outDir);end
 aefc_ieee39_build_stress;
 model='IEEE39BusSystem_AEFCStress';
 load_system(fullfile(resDir,[model '.slx']));
+ctrl=[model '/AEFC_NATIVE_CONTROLLER'];
+harness=[model '/AEFC_NATIVE_ATTACK_SOURCE'];
+set_param(ctrl,'MethodCode','8','ExploratoryMode','false');
+set_param(harness,'ScenarioCode','1','Seed','80','AttackScale','1','StressAmplitude','0');
 try,set_param(model,'SimulationCommand','update');catch,end
 roleNames={'rotor_speed','terminal_voltage','rotor_electrical_angle'};
 roleTerms={'rotor velocity','terminal voltage','rotor electrical angle'};
@@ -182,6 +186,8 @@ labelsPresent=all(arrayfun(@(x)~isempty(x.signal_label),[provenance{:}]));
 unitsComplete=all([channelMap.unit_verified]) && all(arrayfun(@(x)~isempty(x.unit),channelMap));
 info=struct();
 info.model=model;info.release='MATLAB R2024b';info.stop_time_s=0.35;
+info.scenario_code=1;info.seed=80;info.controller_method_code=8;
+info.exploratory_mode=false;info.attack_scale=1;info.stress_amplitude=0;
 info.capture_type='non-invasive individual Bus Creator source-line taps plus top-level generator bus';
 info.runtime_samples=numel(fullTime);info.runtime_sample_period_s=fullTime(2)-fullTime(1);
 info.full_generator_bus_dimension=size(fullValues,2);
