@@ -43,7 +43,7 @@ assert(dd.status==-15 && isequaln(st,state2));
 pBad=makePacket(contract,[1.0006;1.022;100.6],[1.04;1.04;1.04],[3;3;3],[true;false;true],key);
 [~,st,dd]=aefc_trusted_measurement_gateway(pBad,state2,contract,1.04,key);
 assert(dd.status==-14 && isequaln(st,state2));
-pBad=p2;pBad.valid(1)=NaN;
+pBad=p2;pBad.valid=double(pBad.valid);pBad.valid(1)=NaN;
 [~,st,dd]=aefc_trusted_measurement_gateway(pBad,state2,contract,1.02,key);
 assert(dd.status==-11 && isequaln(st,state2));
 pBad=makePacket(contract,[1.0006;1.022;100.6],[1.04;1.04;1.04],[3;3;3],true(3,1),key);
