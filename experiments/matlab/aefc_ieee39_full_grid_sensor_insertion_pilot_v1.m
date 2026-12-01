@@ -208,7 +208,7 @@ plantUnchanged=maxBusTrajectoryDiff<=1e-5&&speedTrajectoryDiff<=1e-5&& ...
  maxBranchCurrentTrajectoryRelativeDiff<=1e-5;
 currentMatchRows=repmat(struct('component','','component_port','', ...
  'bus_section','','bus_port','','composite',false,'match_basis','', ...
- 'normalized_max_abs_error',NaN,'max_abs_error_A',NaN,'phase_permutation',[0 0 0], ...
+ 'normalized_max_abs_error',NaN,'max_abs_error_A',NaN,'phase_permutation','', ...
  'polarity_sign',0,'matched',false),numel(currentRecords),1);
 currentData=cell(numel(currentRecords),1);directMatchErrors=[];
 for i=1:numel(currentRecords)
@@ -219,7 +219,7 @@ for i=1:numel(currentRecords)
   currentMatchRows(i)=struct('component',rec.component,'component_port',rec.component_port, ...
    'bus_section',rec.bus_section,'bus_port',rec.bus_port,'composite',true, ...
    'match_basis','deferred_multi_component_composite_not_inserted', ...
-   'normalized_max_abs_error',NaN,'max_abs_error_A',NaN,'phase_permutation',[0 0 0], ...
+   'normalized_max_abs_error',NaN,'max_abs_error_A',NaN,'phase_permutation','', ...
    'polarity_sign',0,'matched',false);
  else
   native=findGridRow(sensorRows,rec.bus_section,rec.current_variable);
@@ -296,8 +296,8 @@ audit.max_bus_voltage_trajectory_difference_pu=maxBusTrajectoryDiff;
 audit.max_generator_speed_trajectory_difference_pu=speedTrajectoryDiff;
 audit.max_branch_current_trajectory_relative_difference=maxBranchCurrentTrajectoryRelativeDiff;
 audit.branch_current_trajectory_unchanged=(maxBranchCurrentTrajectoryRelativeDiff<=1e-5);
-audit.current_sensor_phase_mapping_resolved_count=sum(arrayfun(@(x)all(x.phase_permutation>0),currentMatchRows));
-audit.current_sensor_phase_identity_mapping_count=sum(arrayfun(@(x)isequal(x.phase_permutation,[1 2 3]),currentMatchRows));
+audit.current_sensor_phase_mapping_resolved_count=sum(arrayfun(@(x)numel(x.phase_permutation)==3,currentMatchRows));
+audit.current_sensor_phase_identity_mapping_count=sum(arrayfun(@(x)strcmp(x.phase_permutation,'123'),currentMatchRows));
 audit.current_sensor_positive_polarity_count=sum([currentMatchRows.polarity_sign]==1);
 audit.current_sensor_negative_polarity_count=sum([currentMatchRows.polarity_sign]==-1);
 audit.plant_trajectory_unchanged=plantUnchanged;
@@ -442,13 +442,13 @@ function m=bestCurrentMatch(sensor,native)
 tt=sensor.time_s(:);vs=sensor.values_real;
 nv=interp1(native.time_s(:),native.values_real,tt,'linear','extrap');
 assert(size(vs,2)==3&&size(nv,2)==3,'AEFC:FGCurrentPhase','Current match requires three phases');
-perms3=perms(1:3);best=inf;bestAbs=inf;bestPerm=[1 2 3];bestSign=1;
+perms3=perms(1:3);best=inf;bestAbs=inf;bestPerm='123';bestSign=1;
 for i=1:size(perms3,1)
  for signv=[-1,1]
   e=vs-signv*nv(:,perms3(i,:));
   den=max(max(abs(nv(:))),1e-12);
   score=max(abs(e(:)))/den;
-  if score<best,best=score;bestAbs=max(abs(e(:)));bestPerm=perms3(i,:);bestSign=signv;end
+  if score<best,best=score;bestAbs=max(abs(e(:)));bestPerm=sprintf('%d%d%d',perms3(i,:));bestSign=signv;end
  end
 end
 m=struct('normalized_max_abs_error',best,'max_abs_error_A',bestAbs, ...
