@@ -27,7 +27,7 @@ assert(numel(keyBytes)>=16,'AEFC:HMACKey','HMAC key must contain at least 128 bi
 [sortedIds,order]=sort(ids);
 assert(numel(unique(sortedIds))==n,'AEFC:HMACDuplicateChannel','Duplicate channel IDs');
 parts=cell(n+2,1);
-parts{1}='AEFC-MEASUREMENT-PACKET-V1';
+parts{1}=['AEFC-MEASUREMENT-PACKET-V1|' char(packet.contract_id)];
 parts{2}=['contract|' contractId];
 for j=1:n
     i=order(j);
