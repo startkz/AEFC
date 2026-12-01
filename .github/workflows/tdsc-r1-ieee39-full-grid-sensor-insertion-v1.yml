@@ -24,7 +24,7 @@ jobs:
         with:
           name: TDSC-R1-IEEE39-full-grid-sensor-insertion-plan-v1
           run-id: 45955400747
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/full_grid_sensor_plan
       - name: Verify plan artifact is present
         shell: bash
