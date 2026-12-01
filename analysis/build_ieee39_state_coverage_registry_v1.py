@@ -77,6 +77,12 @@ def main():
     scalar_candidates=30+3*len(bus_targets)+3*(len(insertable_line)+len(tf_targets))
     assert scalar_candidates==423
 
+    semantic_units={"rotor_speed":"pu","terminal_voltage":"pu","rotor_electrical_angle":"rad"}
+    semantic_basis={
+        "rotor_speed":"Model measurement w; normalized generator rotor speed.",
+        "terminal_voltage":"Model measurement Vt; per-unit generator terminal voltage.",
+        "rotor_electrical_angle":"Model rotor electrical angle; runtime slope near 2*pi*60 rad/s confirms radians."
+    }
     gen_channel_rows=[]
     for x in channels:
         gen_channel_rows.append({
@@ -84,6 +90,8 @@ def main():
             "channel_id":f'{x["generator"].replace("@","_").replace("mGen","gen").lower()}.{x["role"]}',
             "generator":x["generator"],
             "role":x["role"],
+            "semantic_unit":semantic_units[x["role"]],
+            "semantic_unit_basis":semantic_basis[x["role"]],
             "source_block_path":x["measurement_source_block_path"],
             "converter_block_path":x["converter_block_path"],
             "runtime_generator_bus_column":x["full_generator_bus_column"],
@@ -119,6 +127,7 @@ def main():
             "converter_output_units_complete":bool(gen.get("converter_output_units_complete",False)),
             "physical_source_units_verified":int(gen.get("unit_resolution_count",0)),
             "physical_source_unit_semantics_verified":bool(gen.get("unit_metadata_complete",False)),
+            "semantic_units":semantic_units,
             "by_role":{"rotor_speed":10,"terminal_voltage":10,"rotor_electrical_angle":10},
             "controller_online_speed_inputs":4,
             "candidate_speed_channels_not_connected_to_controller":6,
