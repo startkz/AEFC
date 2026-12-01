@@ -1,6 +1,6 @@
 function aefc_ieee39_trusted_measurement_error_validation_v1
 % Simulation-only validation of authenticated ingress and bounded direct
-% measurement intervals on the 131-sensor IEEE39 instrumentation pilot.
+% measurement intervals on the 133-sensor IEEE39 instrumentation pilot.
 % Synthetic errors are injected after native sensor outputs are captured.
 % This does NOT establish field calibration, physical sensor integrity,
 % full-state estimation, full-network safety, or actuation authority.
@@ -20,7 +20,7 @@ assert(genMap.source_role_order_verified&&genMap.flattened_vector_order_verified
  genMap.unit_metadata_complete&&genMap.scenario_code==1&&genMap.seed==80&&genMap.controller_method_code==8, ...
  'AEFC:ErrorValidationGeneratorMap','Generator channel order, units or common scenario/seed is not verified');
 assert(numel(genMap.channel_map)==30&&numel(genMap.per_generator_channel_captures)==10);
-assert(numel(voltageRecords)==41&&numel(currentRecords)==90, ...
+assert(numel(voltageRecords)==41&&numel(currentRecords)==92, ...
  'AEFC:ErrorValidationSensorCount','Expected 41 voltage and 90 current sensor records');
 t=double(voltageData{1}.time_s(:));nt=numel(t);
 assert(nt>=2&&all(diff(t)>0),'AEFC:ErrorValidationTime','Need at least two strictly increasing sensor samples');
@@ -158,7 +158,7 @@ report=struct();
 report.experiment_id='IEEE39-TRUSTED-MEASUREMENT-ERROR-VALIDATION-V1';
 report.evidence_mode='SIMULATION_ONLY_SYNTHETIC_BOUNDED_ERROR_AND_HMAC_TEST';
 report.status='PASS_SIMULATION_ONLY_GATEWAY_AND_DIRECT_MEASUREMENT_INTERVAL_COVERAGE';
-report.sensor_block_count=131;report.generator_candidate_channel_count=30;
+report.sensor_block_count=133;report.current_sensor_count=92;report.generator_candidate_channel_count=30;
 report.generator_channels_connected_to_native_controller=4;
 report.trusted_gateway_connected_channels=0;
 report.scalar_channel_count=n;report.sample_count=nt;
@@ -187,7 +187,7 @@ report.deployment_evidence=struct('physical_sensor_calibration_verified',false, 
  'field_key_provisioning_verified',false,'field_time_sync_verified',false, ...
  'full_state_dynamics_verified',false,'full_network_safety_certified',false);
 report.actuation_authorized=false;
-report.interpretation=['The 30 mapped generator candidates (10 speeds, 10 terminal voltages, 10 rotor angles), 41 three-phase bus-voltage and 90 three-phase branch-current outputs are wrapped in a simulation-only contract with a known injected 0.1% relative error envelope. HMAC, replay, freshness and plausibility checks are exercised on the actual IEEE39 sensor traces. The gateway accepts the bounded packets and the direct measured-value intervals cover the native sensor outputs. The state estimator then fails closed because full-state dynamics/DAE mapping is not verified. No field calibration, full-state estimate, full-network safety certificate or actuation authority is claimed.'];
+report.interpretation=['The 30 mapped generator candidates (10 speeds, 10 terminal voltages, 10 rotor angles), 41 three-phase bus-voltage and 92 three-phase branch-current outputs are wrapped in a simulation-only contract with a known injected 0.1% relative error envelope. HMAC, replay, freshness and plausibility checks are exercised on the actual IEEE39 sensor traces. The gateway accepts the bounded packets and the direct measured-value intervals cover the native sensor outputs. The state estimator then fails closed because full-state dynamics/DAE mapping is not verified. No field calibration, full-state estimate, full-network safety certificate or actuation authority is claimed.'];
 writeJson(fullfile(outDir,'trusted_measurement_error_validation_v1.json'),report);
 fprintf('IEEE39 synthetic trusted measurement validation: %d channels x %d samples; interval coverage %.6f; HMAC=%d; replay=%d; estimator fail-closed=%d.\\n', ...
  n,nt,report.direct_measurement_interval_coverage_rate,tamperDiag.status,replayDiag.status,estimatorStatus);

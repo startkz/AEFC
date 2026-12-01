@@ -36,19 +36,19 @@ voltageTargets=plan.bus_voltage_sensor_targets;
 lineTargets=plan.line_current_sensor_targets;
 tfTargets=plan.transformer_current_sensor_targets;
 allCurrentTargets=[num2cell(lineTargets(:));num2cell(tfTargets(:))];
-currentTargets={};pendingCompositeTargets={};
+currentTargets=allCurrentTargets;
+compositeTargets={};pendingCompositeTargets={};
 for q=1:numel(allCurrentTargets)
  t=allCurrentTargets{q};
- mappingRef=1;if isfield(t,'mapping_reference_count'),mappingRef=double(t.mapping_reference_count);end
- isComposite=isfield(t,'composite_bus_port')&&logical(t.composite_bus_port);
- if isComposite&&mappingRef>1
-  pendingCompositeTargets{end+1}=t; %#ok<AGROW>
- else
-  currentTargets{end+1}=t; %#ok<AGROW>
+ if isfield(t,'composite_bus_port')&&logical(t.composite_bus_port)&&mappingRefForTarget(t)>1
+  compositeTargets{end+1}=t; %#ok<AGROW>
  end
 end
 assert(numel(voltageTargets)==41&&numel(lineTargets)==68&&numel(tfTargets)==24);
-assert(numel(currentTargets)==90&&numel(pendingCompositeTargets)==2);
+assert(numel(currentTargets)==92&&numel(compositeTargets)==2, ...
+ 'AEFC:FGCompositeTargetCount','Expected 90 direct and 2 composite current endpoints');
+assert(sum(cellfun(@(x)logical(x.composite_bus_port)&&mappingRefForTarget(x)>1,currentTargets))==2);
+pendingCompositeTargets={};
 
 % Preflight every physical endpoint before changing the model.
 voltagePorts=cell(41,1);
@@ -61,6 +61,7 @@ end
 currentInfo=repmat(struct('component','','component_path','','component_port','', ...
  'bus_section','','bus_port','','current_variable','','composite',false, ...
  'branch_line',0,'bus_port_handle',[],'component_port_handle',[], ...
+ 'composite_bus_port_handles',zeros(0,1), ...
  'mapping_reference_count',0,'insertion_strategy',''),numel(currentTargets),1);
 branchLineHandles=zeros(numel(currentTargets),1);
 for i=1:numel(currentTargets)
@@ -70,20 +71,43 @@ for i=1:numel(currentTargets)
  busPort=getPortHandle(busPath,char(t.bus_port));
  componentPort=getPortHandle(componentPath,char(t.component_port));
  branchLine=double(get_param(componentPort,'Line'));
- busLineSet=connectionLineSet(busPort);
- assert(branchLine>0&&any(abs(busLineSet-branchLine)<1e-6), ...
-  'AEFC:FGCurrentEndpoint','Branch terminal is not a child of the planned bus-port connection: %s/%s -> %s/%s', ...
-  char(t.component),char(t.component_port),char(t.bus_section),char(t.bus_port));
+ isComposite=isfield(t,'composite_bus_port')&&logical(t.composite_bus_port)&&mappingRefForTarget(t)>1;
+ compositeBusPorts=zeros(0,1);
+ if isComposite
+  compositeBusPorts=findCompositeBusPorts(grid,componentPath,componentPort);
+  assert(numel(compositeBusPorts)==mappingRefForTarget(t), ...
+   'AEFC:FGCompositePortCount','Expected %d busbar ports for %s/%s, found %d', ...
+   mappingRefForTarget(t),char(t.component),char(t.component_port),numel(compositeBusPorts));
+  assert(any(abs(compositeBusPorts-busPort)<1e-6), ...
+   'AEFC:FGCompositePrimaryMissing','Planned primary bus port is absent from composite endpoint group');
+  assert(numel(compositeBusPorts)==2&&portPairConnected(compositeBusPorts(1),compositeBusPorts(2)), ...
+   'AEFC:FGCompositeTieMissing','Expected the two split-bus sections to share one native bus node');
+  for k=1:numel(compositeBusPorts)
+   assert(portPairConnected(compositeBusPorts(k),componentPort), ...
+    'AEFC:FGCompositeComponentEdge','Composite busbar port is not directly connected to the line terminal');
+  end
+  primaryLabel=portLabelFromHandle(busPath,busPort);
+  assert(strcmp(busPortCurrentVariable(primaryLabel),char(t.current_variable)), ...
+   'AEFC:FGCompositeCurrentVariable','Primary bus-port current variable disagrees with the topology plan');
+ else
+  busLineSet=connectionLineSet(busPort);
+  assert(branchLine>0&&any(abs(busLineSet-branchLine)<1e-6), ...
+   'AEFC:FGCurrentEndpoint','Branch terminal is not a child of the planned bus-port connection: %s/%s -> %s/%s', ...
+   char(t.component),char(t.component_port),char(t.bus_section),char(t.bus_port));
+  branchLineHandles(i)=branchLine;
+ end
  currentInfo(i)=struct('component',char(t.component),'component_path',componentPath, ...
   'component_port',char(t.component_port),'bus_section',char(t.bus_section), ...
   'bus_port',char(t.bus_port),'current_variable',char(t.current_variable), ...
-  'composite',logical(t.composite_bus_port),'branch_line',branchLine, ...
+  'composite',isComposite,'branch_line',branchLine, ...
   'bus_port_handle',busPort,'component_port_handle',componentPort, ...
+  'composite_bus_port_handles',compositeBusPorts, ...
   'mapping_reference_count',mappingRefForTarget(t), ...
   'insertion_strategy',insertionStrategyForTarget(t));
- branchLineHandles(i)=branchLine;
 end
-assert(numel(unique(branchLineHandles))==numel(currentTargets),'AEFC:FGDuplicateBranchLine','Current sensor targets share a branch line handle');
+directLineHandles=branchLineHandles(branchLineHandles>0);
+assert(numel(directLineHandles)==90&&numel(unique(directLineHandles))==90, ...
+ 'AEFC:FGDuplicateBranchLine','Direct current sensor targets share a branch line handle');
 assert(faultConnectedToBus(fault,[grid '/Bus16_1']),'AEFC:FGFaultBefore','Native Bus16 fault is not connected before instrumentation');
 
 lineVoltageLib=['ee_lib/Sensors &' newline 'Transducers/Line Voltage Sensor' newline '(Three-Phase)'];
@@ -96,7 +120,7 @@ currentRecords=repmat(struct('sensor_id',0,'component','','component_port','', .
  'bus_section','','bus_port','','current_variable','','composite',false, ...
  'sensor_block','','converter_block','','sink_block','','variable_name','', ...
  'unit','A','unit_source','PS-Simulink Converter output explicitly configured as A', ...
- 'mapping_reference_count',0,'insertion_strategy',''),numel(currentTargets),1);
+ 'mapping_reference_count',0,'composite_bus_port_count',0,'insertion_strategy',''),numel(currentTargets),1);
 % Shunt voltage sensors are inserted first; they do not interrupt the network.
 for i=1:41
  t=voltageTargets(i);safe=regexprep(char(t.bus_section),'[^A-Za-z0-9]','_');
@@ -135,20 +159,58 @@ for i=1:numel(currentInfo)
  set_param(cp,'Unit','A');
  iph=get_param(sp,'PortHandles');cph=get_param(cp,'PortHandles');wph=get_param(wp,'PortHandles');
  assert(numel(iph.LConn)>=1&&numel(iph.RConn)>=2,'AEFC:FGSensorPorts','Unexpected current sensor conserving ports');
- delete_line(t.branch_line);
- add_line(grid,t.bus_port_handle,iph.LConn(1),'autorouting','on');
- add_line(grid,iph.RConn(2),t.component_port_handle,'autorouting','on');
+ if t.composite
+  handles=t.composite_bus_port_handles;
+  assert(numel(handles)==2&&portPairConnected(handles(1),handles(2)), ...
+   'AEFC:FGCompositeTieBefore','Split-bus tie is not intact before sensor insertion');
+  for k=1:numel(handles)
+   if portPairConnected(handles(k),t.component_port_handle)
+    disconnectPhysicalPortPair(grid,handles(k),t.component_port_handle);
+   end
+  end
+  assert(~portPairConnected(handles(1),t.component_port_handle)&& ...
+   ~portPairConnected(handles(2),t.component_port_handle), ...
+   'AEFC:FGCompositeBypass','A direct busbar-to-line bypass remains after isolation');
+  % Some Simulink connection-line representations delete the whole three-port
+  % connection set when a branch is removed. Restore only the original busbar
+  % tie if that happened; never reconnect the line terminal around the sensor.
+  if ~portPairConnected(handles(1),handles(2))
+   add_line(grid,handles(1),handles(2),'autorouting','on');
+  end
+  assert(portPairConnected(handles(1),handles(2)), ...
+   'AEFC:FGCompositeTieAfter','The original split-bus tie was not preserved/restored');
+  % The two busbar sections remain one common node. Attach the sensor once
+  % to the planned primary port; the secondary section stays on the busbar tie.
+  add_line(grid,t.bus_port_handle,iph.LConn(1),'autorouting','on');
+  add_line(grid,iph.RConn(2),t.component_port_handle,'autorouting','on');
+  assert(portPairConnected(t.bus_port_handle,iph.LConn(1)), ...
+   'AEFC:FGCompositeSensorBusSide','Sensor is not connected to the common split-bus node');
+  assert(portPairConnected(iph.RConn(2),t.component_port_handle), ...
+   'AEFC:FGCompositeSensorLineSide','Sensor is not connected to the line terminal');
+  secondary=handles(abs(handles-t.bus_port_handle)>1e-6);
+  assert(numel(secondary)==1&&portPairConnected(secondary,t.bus_port_handle)&& ...
+   ~portPairConnected(secondary,t.component_port_handle), ...
+   'AEFC:FGCompositeSecondaryBypass','Secondary busbar section bypasses the series sensor');
+ else
+  delete_line(t.branch_line);
+  add_line(grid,t.bus_port_handle,iph.LConn(1),'autorouting','on');
+  add_line(grid,iph.RConn(2),t.component_port_handle,'autorouting','on');
+ end
  add_line(grid,iph.RConn(1),cph.LConn(1),'autorouting','on');
  add_line(grid,cph.Outport(1),wph.Inport(1),'autorouting','on');
  assert(double(get_param(t.bus_port_handle,'Line'))>0&& ...
   double(get_param(t.component_port_handle,'Line'))>0, ...
   'AEFC:FGSensorReconnect','Current sensor did not reconnect %s/%s',t.component,t.component_port);
+ recordStrategy=t.insertion_strategy;
+ if t.composite,recordStrategy='internal_node_series_sensor_with_busbar_tie_preserved';end
  currentRecords(i)=struct('sensor_id',i,'component',t.component, ...
   'component_port',t.component_port,'bus_section',t.bus_section,'bus_port',t.bus_port, ...
   'current_variable',t.current_variable,'composite',t.composite, ...
   'sensor_block',sp,'converter_block',cp,'sink_block',wp,'variable_name',var, ...
   'unit','A','unit_source','PS-Simulink Converter output explicitly configured as A', ...
-  'mapping_reference_count',t.mapping_reference_count,'insertion_strategy',t.insertion_strategy);
+  'mapping_reference_count',t.mapping_reference_count, ...
+  'composite_bus_port_count',numel(t.composite_bus_port_handles), ...
+  'insertion_strategy',recordStrategy);
 end
 assert(faultConnectedToBus(fault,[grid '/Bus16_1']),'AEFC:FGFaultAfter','Bus16 fault branch was lost during sensor insertion');
 set_param(model,'SimscapeLogType','all','SimscapeLogName','AEFC_FG_SENSOR_SIMLOG');
@@ -194,44 +256,71 @@ end
 % Validate inserted branch-terminal current sensors against native bus-port
 % current series. The B16-B17 composite bus port has one unique component mapping
 % and is reconciled separately; the two multi-component split-bus terminals are deferred.
-branchCurrentTrajectoryRelativeDiffs=zeros(numel(currentInfo),1);
-for i=1:numel(currentInfo)
- rec=currentInfo(i);
- nativeBase=findGridRow(baseRows,rec.bus_section,rec.current_variable);
- nativeSensor=findGridRow(sensorRows,rec.bus_section,rec.current_variable);
- sensorAtBase=interp1(nativeSensor.time_s,nativeSensor.values_real,nativeBase.time_s,'linear','extrap');
- scale=max(1,max(abs(nativeBase.values_real(:))));
- branchCurrentTrajectoryRelativeDiffs(i)=max(abs(nativeBase.values_real(:)-sensorAtBase(:)))/scale;
+baseCurrentRows=baseRows(startsWith({baseRows.variable},'I'));
+assert(numel(baseCurrentRows)==123,'AEFC:FGBaseBusCurrentCount','Expected all 123 native bus-port current series');
+branchCurrentTrajectoryRelativeDiffs=nan(numel(baseCurrentRows),1);
+for i=1:numel(baseCurrentRows)
+ rec=baseCurrentRows(i);
+ nativeSensor=findGridRow(sensorRows,rec.bus_section,rec.variable);
+ sensorAtBase=interp1(nativeSensor.time_s,nativeSensor.values_real,rec.time_s,'linear','extrap');
+ scale=max(1,max(abs(rec.values_real(:))));
+ branchCurrentTrajectoryRelativeDiffs(i)=max(abs(rec.values_real(:)-sensorAtBase(:)))/scale;
 end
+branchCurrentTrajectoryMatchCount=sum(isfinite(branchCurrentTrajectoryRelativeDiffs));
 maxBranchCurrentTrajectoryRelativeDiff=max(branchCurrentTrajectoryRelativeDiffs);
 plantUnchanged=maxBusTrajectoryDiff<=1e-5&&speedTrajectoryDiff<=1e-5&& ...
  maxBranchCurrentTrajectoryRelativeDiff<=1e-5;
 currentMatchRows=repmat(struct('component','','component_port','', ...
  'bus_section','','bus_port','','composite',false,'match_basis','', ...
  'normalized_max_abs_error',NaN,'max_abs_error_A',NaN,'phase_permutation','', ...
- 'polarity_sign',0,'matched',false),numel(currentRecords),1);
+ 'polarity_sign',0,'kcl_max_abs_error_A',NaN,'kcl_normalized_max_abs_error',NaN, ...
+ 'kcl_verified',false,'reference_bus_ports','','matched',false),numel(currentRecords),1);
 currentData=cell(numel(currentRecords),1);directMatchErrors=[];
 for i=1:numel(currentRecords)
- rec=currentRecords(i);s=readWorkspaceSeries(sensorOut,rec.variable_name);
+ rec=currentRecords(i);info=currentInfo(i);s=readWorkspaceSeries(sensorOut,rec.variable_name);
  assert(size(s.values_real,2)==3&&numel(s.time_s)>=2,'AEFC:FGCurrentSensorShape','Bad current sensor output %s',rec.variable_name);
  currentData{i}=s;
  if rec.composite&&rec.mapping_reference_count>1
+  nativeSum=zeros(numel(s.time_s),3);referencePorts={};
+  for k=1:numel(info.composite_bus_port_handles)
+   bp=info.composite_bus_port_handles(k);
+   busBlock=get_param(bp,'Parent');
+   busSection=char(get_param(busBlock,'Name'));
+   portLabel=portLabelFromHandle(busBlock,bp);
+   currentVariable=busPortCurrentVariable(portLabel);
+   native=findGridRow(sensorRows,busSection,currentVariable);
+   nativeAtSensor=interp1(native.time_s,native.values_real,s.time_s,'linear','extrap');
+   nativeSum=nativeSum+nativeAtSensor;
+   referencePorts{end+1}=[busSection '.' portLabel]; %#ok<AGROW>
+  end
+  match=bestCurrentMatch(s,nativeSum);
+  phasePermutation=double(match.phase_permutation)-double('0');
+  nativePermuted=nativeSum(:,phasePermutation);
+  kclResidual=s.values_real+nativePermuted;
+  kclAbs=max(abs(kclResidual(:)));
+  kclNorm=kclAbs/max(max(abs(nativePermuted(:))),1e-12);
+  kclVerified=strcmp(match.phase_permutation,'123')&&match.polarity_sign==-1&& ...
+   match.normalized_max_abs_error<=1e-3&&kclNorm<=1e-3;
   currentMatchRows(i)=struct('component',rec.component,'component_port',rec.component_port, ...
    'bus_section',rec.bus_section,'bus_port',rec.bus_port,'composite',true, ...
-   'match_basis','deferred_multi_component_composite_not_inserted', ...
-   'normalized_max_abs_error',NaN,'max_abs_error_A',NaN,'phase_permutation','', ...
-   'polarity_sign',0,'matched',false);
+   'match_basis','composite_node_kcl_sum_of_busbar_port_currents', ...
+   'normalized_max_abs_error',match.normalized_max_abs_error, ...
+   'max_abs_error_A',match.max_abs_error_A,'phase_permutation',match.phase_permutation, ...
+   'polarity_sign',match.polarity_sign,'kcl_max_abs_error_A',kclAbs, ...
+   'kcl_normalized_max_abs_error',kclNorm,'kcl_verified',kclVerified, ...
+   'reference_bus_ports',strjoin(referencePorts,';'),'matched',kclVerified);
  else
   native=findGridRow(sensorRows,rec.bus_section,rec.current_variable);
   match=bestCurrentMatch(s,native);
-  basis='native_bus_port_current_series';
-  if rec.composite,basis='native_bus_port_current_series_unique_component_mapping';end
   currentMatchRows(i)=struct('component',rec.component,'component_port',rec.component_port, ...
-   'bus_section',rec.bus_section,'bus_port',rec.bus_port,'composite',rec.composite, ...
-   'match_basis',basis, ...
+   'bus_section',rec.bus_section,'bus_port',rec.bus_port,'composite',false, ...
+   'match_basis','native_bus_port_current_series', ...
    'normalized_max_abs_error',match.normalized_max_abs_error, ...
    'max_abs_error_A',match.max_abs_error_A,'phase_permutation',match.phase_permutation, ...
-   'polarity_sign',match.polarity_sign,'matched',match.normalized_max_abs_error<=1e-3);
+   'polarity_sign',match.polarity_sign,'kcl_max_abs_error_A',NaN, ...
+   'kcl_normalized_max_abs_error',NaN,'kcl_verified',false, ...
+   'reference_bus_ports',[rec.bus_section '.' rec.bus_port], ...
+   'matched',match.normalized_max_abs_error<=1e-3);
   directMatchErrors(end+1)=match.normalized_max_abs_error; %#ok<AGROW>
  end
 end
@@ -262,10 +351,14 @@ save(fullfile(outDir,'full_grid_sensor_insertion_results.mat'), ...
  'voltageRecords','currentRecords','voltageData','currentData', ...
  'baseSpeed','sensorSpeed','busTrajectoryDiffs','speedTrajectoryDiff', ...
  'branchCurrentTrajectoryRelativeDiffs','maxBranchCurrentTrajectoryRelativeDiff', ...
- 'voltageMatchRows','currentMatchRows','-v7.3');
-directMatches=sum([currentMatchRows.matched]);
-compositeCount=sum([currentMatchRows.composite]);
-compositeMatches=sum([currentMatchRows([currentMatchRows.composite]).matched]);
+ 'branchCurrentTrajectoryMatchCount','voltageMatchRows','currentMatchRows','-v7.3');
+isComposite=[currentRecords.composite];
+directRows=currentMatchRows(~isComposite);
+compositeRows=currentMatchRows(isComposite);
+directMatches=sum([directRows.matched]);
+compositeCount=sum(isComposite);
+compositeMatches=sum([compositeRows.matched]);
+compositeKclMatches=sum([compositeRows.kcl_verified]);
 isTransformer=cellfun(@(x)startsWith(normalName(x),'tf'),{currentRecords.component});
 insertedLineCount=sum(~isTransformer);
 insertedTransformerCount=sum(isTransformer);
@@ -280,43 +373,57 @@ audit.inserted_sensor_counts=struct('bus_voltage',numel(voltageRecords), ...
  'total',numel(voltageRecords)+numel(currentRecords));
 audit.pending_special_composite_sensor_targets=pendingCompositeTargets;
 audit.pending_special_composite_sensor_count=numel(pendingCompositeTargets);
+audit.composite_sensor_targets=compositeTargets;
 audit.bus_voltage_sensor_output_count=numel(voltageData);
 audit.branch_terminal_current_sensor_output_count=numel(currentData);
 audit.bus_voltage_sensor_envelope_match_count=voltageMatches;
 audit.bus_voltage_sensor_envelope_match_rate=voltageMatches/41;
 audit.max_bus_voltage_sensor_envelope_error=max([voltageMatchRows.max_abs_relative_envelope_error]);
 audit.direct_current_sensor_match_count=directMatches;
-audit.direct_current_sensor_target_count=numel(currentRecords);
-audit.direct_current_sensor_match_rate=directMatches/numel(currentRecords);
-audit.composite_current_endpoint_match_count=compositeMatches;
+audit.direct_current_sensor_target_count=sum(~isComposite);
+audit.direct_current_sensor_match_rate=directMatches/max(sum(~isComposite),1);
 audit.direct_current_sensor_max_normalized_error=max(directMatchErrors);
+audit.current_sensor_match_count=directMatches+compositeMatches;
+audit.current_sensor_target_count=numel(currentRecords);
+audit.composite_current_endpoint_match_count=compositeMatches;
 audit.composite_current_endpoint_count=compositeCount;
-audit.composite_current_endpoint_reconciliation_pending=numel(pendingCompositeTargets);
+audit.composite_current_endpoint_reconciliation_pending=0;
+audit.composite_current_endpoint_kcl_verified_count=compositeKclMatches;
+audit.composite_current_endpoint_kcl_max_normalized_error=max([compositeRows.kcl_normalized_max_abs_error]);
+audit.composite_current_endpoint_kcl_max_abs_error_A=max([compositeRows.kcl_max_abs_error_A]);
+audit.composite_endpoint_kcl_records=compositeRows;
 audit.max_bus_voltage_trajectory_difference_pu=maxBusTrajectoryDiff;
 audit.max_generator_speed_trajectory_difference_pu=speedTrajectoryDiff;
 audit.max_branch_current_trajectory_relative_difference=maxBranchCurrentTrajectoryRelativeDiff;
 audit.branch_current_trajectory_unchanged=(maxBranchCurrentTrajectoryRelativeDiff<=1e-5);
+audit.branch_current_trajectory_target_count=numel(baseCurrentRows);
+audit.branch_current_trajectory_match_count=branchCurrentTrajectoryMatchCount;
 audit.current_sensor_phase_mapping_resolved_count=sum(arrayfun(@(x)numel(x.phase_permutation)==3,currentMatchRows));
 audit.current_sensor_phase_identity_mapping_count=sum(arrayfun(@(x)strcmp(x.phase_permutation,'123'),currentMatchRows));
 audit.current_sensor_positive_polarity_count=sum([currentMatchRows.polarity_sign]==1);
 audit.current_sensor_negative_polarity_count=sum([currentMatchRows.polarity_sign]==-1);
 audit.plant_trajectory_unchanged=plantUnchanged;
 audit.all_133_sensor_blocks_inserted=(audit.inserted_sensor_counts.total==133);
-audit.all_safe_to_insert_sensor_blocks_inserted=(audit.inserted_sensor_counts.total==131);
-audit.all_sensor_outputs_captured=(audit.bus_voltage_sensor_output_count==41&&audit.branch_terminal_current_sensor_output_count==90);
+audit.all_safe_to_insert_sensor_blocks_inserted=(audit.inserted_sensor_counts.total==133);
+audit.all_sensor_outputs_captured=(audit.bus_voltage_sensor_output_count==41&&audit.branch_terminal_current_sensor_output_count==92);
 audit.original_controller_wiring_modified=false;
-audit.full_grid_measurement_instrumentation_complete=audit.all_133_sensor_blocks_inserted&&audit.all_sensor_outputs_captured;
+audit.full_grid_measurement_instrumentation_complete=audit.all_133_sensor_blocks_inserted&& ...
+ audit.all_sensor_outputs_captured&&compositeKclMatches==2&&branchCurrentTrajectoryMatchCount==123;
 audit.sensor_calibration_verified=false;
 audit.sensor_error_bounds_verified=false;
 audit.sensor_integrity_verified=false;
 audit.full_state_observer_verified=false;
 audit.full_network_safety_certified=false;
-audit.interpretation=['This is a simulation-only passive sensorization preflight. It instruments all 41 physical bus sections and 90 safe-to-insert line/transformer terminals; two split-bus composite line terminals are deferred, ' ...
- 'checks that the original native bus-voltage, generator-speed and 90 monitored branch-current trajectories are unchanged, records current-sensor phase permutation and polarity, and reconciles all 90 inserted current sensor endpoints against native Simscape bus-port current logs, including the B16-B17 endpoint whose composite bus port has a unique component mapping. Two multi-component split-bus line terminals are deferred for a separate internal-node instrumentation design. Sensor outputs are routed ' ...
- 'to workspace sinks only; the controller wiring is unchanged. No sensor calibration, injected error bound, trusted gateway integration, thermal rating, ' ...
+audit.interpretation=['This is a simulation-only passive sensorization preflight. It instruments all 41 physical bus sections, 68 line terminals and 24 transformer winding terminals. ' ...
+ 'The B19-to-B16 and B25-to-B26 split-bus endpoints are isolated from both busbar ports before a single series current sensor is inserted between the preserved common busbar node and the line terminal. ' ...
+ 'For each composite endpoint, the sensor phase order and polarity are reconciled against the sum of both native busbar-port current series, and the three-phase node KCL residual is recorded. ' ...
+ 'The baseline and sensorized runs compare all 123 native bus-port current series, all 41 bus-voltage series and all ten generator-speed trajectories. ' ...
+ 'Sensor outputs are routed to workspace sinks only; the original controller wiring is unchanged. No physical sensor calibration, field error bound, trusted gateway integration, thermal rating, ' ...
  'full-state observer, or full IEEE39 safety certificate is claimed.'];
-audit.status='PASS_131_SAFE_SENSOR_INSERTION_AND_PLANT_NONPERTURBATION_PREFLIGHT';
-if ~plantUnchanged||voltageMatches~=41||directMatches~=numel(currentRecords)||compositeMatches~=1||~audit.all_safe_to_insert_sensor_blocks_inserted||~audit.all_sensor_outputs_captured
+audit.status='PASS_133_SENSOR_INSERTION_AND_COMPOSITE_KCL_PREFLIGHT';
+if ~plantUnchanged||voltageMatches~=41||directMatches~=90||compositeMatches~=2|| ...
+ compositeKclMatches~=2||~audit.all_133_sensor_blocks_inserted||~audit.all_sensor_outputs_captured|| ...
+ branchCurrentTrajectoryMatchCount~=123||~audit.full_grid_measurement_instrumentation_complete
  audit.status='PARTIAL_SENSOR_INSERTION_PREFLIGHT';
 end
 writeJson(fullfile(outDir,'full_grid_sensor_insertion_audit_v1.json'),audit);
@@ -344,6 +451,93 @@ assert(~isempty(tok),'AEFC:FGPortLabel','Unsupported port label %s',char(label))
 ph=get_param(blockPath,'PortHandles');field=tok{1};idx=str2double(tok{2});
 assert(isfield(ph,field)&&numel(ph.(field))>=idx,'AEFC:FGPortMissing','Port %s missing on %s',char(label),blockPath);
 h=ph.(field)(idx);
+end
+
+function handles=findCompositeBusPorts(grid,componentPath,componentPortHandle)
+% Return every Busbar conserving port that is directly connected to one
+% component terminal. For the two split-bus line terminals this must be two.
+componentHandle=get_param(componentPath,'Handle');
+busbars=find_system(grid,'SearchDepth',1,'MaskType','Busbar');
+handles=zeros(0,1);
+for i=1:numel(busbars)
+ pc=get_param(busbars{i},'PortConnectivity');
+ for k=1:numel(pc)
+  if portConnectivityContainsPair(pc(k),componentHandle,componentPortHandle)
+   label=char(pc(k).Type);
+   handles(end+1,1)=getPortHandle(busbars{i},label); %#ok<AGROW>
+  end
+ end
+end
+handles=unique(handles,'stable');
+end
+
+function tf=portConnectivityContainsPair(pc,otherBlockHandle,otherPortHandle)
+tf=false;
+for side={'Src','Dst'}
+ blockField=[side{1} 'Block'];portField=[side{1} 'Port'];
+ if ~isfield(pc,blockField)||~isfield(pc,portField),continue;end
+ blocks=double(pc.(blockField));ports=double(pc.(portField));
+ blocks=blocks(:);ports=ports(:);
+ if isempty(blocks)||isempty(ports),continue;end
+ n=min(numel(blocks),numel(ports));
+ tf=tf||any(blocks(1:n)==double(otherBlockHandle)&ports(1:n)==double(otherPortHandle));
+end
+end
+
+function tf=portPairConnected(portA,portB)
+tf=false;
+blockA=get_param(portA,'Parent');
+blockB=get_param(portB,'Parent');
+labelA=portLabelFromHandle(blockA,portA);
+pc=get_param(blockA,'PortConnectivity');
+ix=find(strcmp({pc.Type},labelA),1);
+if isempty(ix),return;end
+tf=portConnectivityContainsPair(pc(ix),get_param(blockB,'Handle'),portB);
+end
+
+function label=portLabelFromHandle(blockPath,portHandle)
+ph=get_param(blockPath,'PortHandles');
+for field={'LConn','RConn'}
+ if ~isfield(ph,field{1}),continue;end
+ vals=double(ph.(field{1})(:));
+ ix=find(abs(vals-double(portHandle))<1e-6,1);
+ if ~isempty(ix)
+  label=sprintf('%s%d',field{1},ix);
+  return;
+ end
+end
+error('AEFC:FGPortLabelFromHandle','Could not resolve conserving-port label for handle %.16g on %s', ...
+ double(portHandle),char(blockPath));
+end
+
+function disconnectPhysicalPortPair(sys,portA,portB)
+assert(portPairConnected(portA,portB),'AEFC:FGCompositeDisconnectBefore', ...
+ 'Requested composite physical port pair is not connected');
+firstError='';
+try
+ delete_line(sys,portA,portB);
+catch ME
+ firstError=ME.message;
+end
+if portPairConnected(portA,portB)
+ try
+  delete_line(sys,portB,portA);
+ catch ME
+  if isempty(firstError),firstError=ME.message;else,firstError=[firstError ' | ' ME.message];end
+ end
+end
+assert(~portPairConnected(portA,portB),'AEFC:FGCompositeDisconnectFailed', ...
+ 'Could not isolate one busbar-to-line conserving-port branch: %s',firstError);
+end
+
+function variable=busPortCurrentVariable(label)
+switch char(label)
+ case 'LConn1',variable='I1';
+ case 'RConn1',variable='I2';
+ case 'LConn2',variable='I3';
+ case 'RConn2',variable='I4';
+ otherwise,error('AEFC:FGBusPortCurrentVariable','Unsupported busbar port label %s',char(label));
+end
 end
 
 function p=findDirectChildBlock(parent,name)

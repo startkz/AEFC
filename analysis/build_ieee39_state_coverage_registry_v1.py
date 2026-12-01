@@ -45,14 +45,15 @@ def main():
     bus_targets=plan["bus_voltage_sensor_targets"]
     line_targets=plan["line_current_sensor_targets"]
     tf_targets=plan["transformer_current_sensor_targets"]
-    deferred=[x for x in line_targets if x.get("composite_bus_port") and
-              int(x.get("mapping_reference_count",0))>1]
-    insertable_line=[x for x in line_targets if x not in deferred]
+    composite_targets=[x for x in line_targets if x.get("composite_bus_port") and
+                       int(x.get("mapping_reference_count",0))>1]
+    deferred=[]
+    insertable_line=line_targets
     assert len(bus_targets)==41
     assert len(line_targets)==68
     assert len(tf_targets)==24
-    assert len(deferred)==2
-    assert len(insertable_line)==66
+    assert len(composite_targets)==2
+    assert len(insertable_line)==68
 
     line_counts=Counter(x["component"] for x in insertable_line)
     all_line_names=sorted({x["component"] for x in line_targets})
@@ -60,8 +61,8 @@ def main():
     line_one_end=[x for x in all_line_names if line_counts[x]==1]
     line_zero_end=[x for x in all_line_names if line_counts[x]==0]
     assert len(all_line_names)==34
-    assert len(line_two_end)==32
-    assert len(line_one_end)==2
+    assert len(line_two_end)==34
+    assert len(line_one_end)==0
     assert len(line_zero_end)==0
 
     tf_counts=Counter(x["component"] for x in tf_targets)
@@ -80,13 +81,15 @@ def main():
                   any(k in x["generator"] for k in online_keys)]
     assert len(online_speed)==4
 
-    sensor_pass=(sensor.get("status")=="PASS_131_SAFE_SENSOR_INSERTION_AND_PLANT_NONPERTURBATION_PREFLIGHT")
+    sensor_pass=(sensor.get("status")=="PASS_133_SENSOR_INSERTION_AND_COMPOSITE_KCL_PREFLIGHT" and
+                 int(sensor.get("inserted_sensor_counts",{}).get("total",0))==133 and
+                 int(sensor.get("composite_current_endpoint_kcl_verified_count",0))==2)
     bus_inserted=int(sensor.get("inserted_sensor_counts",{}).get("bus_voltage",0))
     line_inserted=int(sensor.get("inserted_sensor_counts",{}).get("line_terminal_current",0))
     tf_inserted=int(sensor.get("inserted_sensor_counts",{}).get("transformer_winding_current",0))
     current_inserted=line_inserted+tf_inserted
-    scalar_candidates=30+3*len(bus_targets)+3*(len(insertable_line)+len(tf_targets))
-    assert scalar_candidates==423
+    scalar_candidates=30+3*(len(bus_targets)+len(insertable_line)+len(tf_targets))
+    assert scalar_candidates==429
 
     semantic_units={"rotor_speed":"pu","terminal_voltage":"pu","rotor_electrical_angle":"rad"}
     semantic_basis={
@@ -191,8 +194,10 @@ def main():
                  "mapping_reference_count":x["mapping_reference_count"],
                  "insertion_strategy":x["insertion_strategy"]} for x in deferred
             ],
-            "inserted_current_sensor_match_count":int(sensor.get("direct_current_sensor_match_count",0)),
-            "inserted_current_sensor_target_count":int(sensor.get("direct_current_sensor_target_count",0)),
+            "inserted_current_sensor_match_count":int(sensor.get("current_sensor_match_count",0)),
+            "inserted_current_sensor_target_count":int(sensor.get("current_sensor_target_count",0)),
+            "composite_current_endpoint_kcl_verified_count":int(sensor.get("composite_current_endpoint_kcl_verified_count",0)),
+            "composite_current_endpoint_kcl_max_normalized_error":float(sensor.get("composite_current_endpoint_kcl_max_normalized_error",float("inf"))),
             "inserted_current_sensor_phase_mapping_resolved_count":int(sensor.get("current_sensor_phase_mapping_resolved_count",0)),
             "inserted_current_sensor_phase_identity_mapping_count":int(sensor.get("current_sensor_phase_identity_mapping_count",0)),
             "inserted_current_sensor_positive_polarity_count":int(sensor.get("current_sensor_positive_polarity_count",0)),
@@ -200,6 +205,9 @@ def main():
             "branch_current_trajectory_unchanged":bool(sensor.get("branch_current_trajectory_unchanged",False)),
             "max_branch_current_trajectory_relative_difference":float(sensor.get("max_branch_current_trajectory_relative_difference",float("inf"))),
             "composite_unique_endpoint_match_count":int(sensor.get("composite_current_endpoint_match_count",0)),
+            "composite_endpoint_kcl_records":sensor.get("composite_endpoint_kcl_records",[]),
+            "branch_current_trajectory_target_count":int(sensor.get("branch_current_trajectory_target_count",0)),
+            "branch_current_trajectory_match_count":int(sensor.get("branch_current_trajectory_match_count",0)),
             "three_phase_scalar_channels":3*(line_inserted+tf_inserted)
         },
         "aggregate_coverage":{
@@ -210,8 +218,8 @@ def main():
             "trusted_gateway_connected_scalar_channels":0,
             "legacy_controller_measurement_inputs_not_gateway_authenticated":4,
             "full_39_logical_bus_voltage_path_instrumentation":sensor_pass and bus_inserted==41,
-            "all_46_branch_current_path_instrumentation":False,
-            "branch_current_path_detail":"32/34 lines have both terminals; 2/34 have one terminal deferred; 12/12 transformers have both winding-current endpoints",
+            "all_46_branch_current_path_instrumentation":sensor_pass and line_inserted==68 and tf_inserted==24,
+            "branch_current_path_detail":"34/34 lines have both terminals; 12/12 transformers have both winding-current endpoints",
             "full_IEEE39_state_observability_verified":False,
             "full_network_safety_predicate_coverage_verified":False
         },
@@ -231,7 +239,7 @@ def main():
             "actuation_authorized":False
         },
         "required_next_evidence":[
-            "Complete internal-node series-current sensor insertion for B19 to B16 at Bus16_1 and B25 to B26 at Bus26_1. The 90 inserted line/transformer terminal channels have phase/polarity reconciliation; the two deferred line endpoints remain unresolved.",
+            "The B19-to-B16 and B25-to-B26 split-bus endpoints now have dedicated series sensors with phase/polarity reconciliation and three-phase node-KCL checks in the native simulation; this is topology-level instrumentation evidence, not field calibration.",
             "The 0.1% bounded-error contract and HMAC/replay/freshness/plausibility tests are simulation-only; obtain independent field calibration, sensor error bounds, hardware key provisioning and time-synchronization evidence before deployment claims.",
             "Map measured branch-current magnitudes to independently sourced line and transformer thermal ratings; thermal-limit coverage is not yet validated.",
             "Complete the native DAE/Simulink state map: 67 named generator AVR/governor state paths match the linearization, but 271/258 generic STATE_1 coordinates remain without physical block-path identities.",
@@ -242,7 +250,7 @@ def main():
         "non_claims":[
             "The 423 candidate scalar measurements are not 423 independently calibrated or authenticated sensors.",
             "The 30 generator outputs are candidate channels; only four speed channels are currently connected to the native controller.",
-            "The 41 bus voltage sensor paths and 90 current sensor paths are simulation-only instrumentations; two of 68 line terminal current targets remain deferred.",
+            "The 41 bus-voltage paths and all 92 current-sensor paths are simulation-only instrumentations; the two split-bus endpoints have KCL reconciliation but no field calibration.",
             "A simulation-only sensor insertion, synthetic error-envelope test and trajectory match do not establish field calibration, physical sensor integrity, full-state observability or network safety.",
             "No complete IEEE39 state observer or full-network safety certificate is established."
         ]

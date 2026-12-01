@@ -1,4 +1,4 @@
-name: TDSC-R1 IEEE39 full-grid 131-sensor insertion and plant nonperturbation pilot
+name: TDSC-R1 IEEE39 full-grid 133-sensor insertion, composite KCL and plant nonperturbation pilot
 on:
   workflow_dispatch:
   push:
@@ -56,7 +56,7 @@ jobs:
         uses: matlab-actions/run-command@v3
         with:
           command: addpath('matlab_r2024b'); addpath('experiments/matlab'); aefc_ieee39_bootstrap; aefc_ieee39_full_grid_sensor_insertion_pilot_v1
-      - name: Audit 131 safe insertions and 90 current sensor reconciliations
+      - name: Audit 133 insertions, 92 current endpoints, composite KCL and 123-port nonperturbation
         shell: bash
         run: |
           set -euo pipefail

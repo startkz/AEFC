@@ -4,8 +4,9 @@ from pathlib import Path
 p=Path("results/ieee39_trusted_measurement_error_validation_v1/trusted_measurement_error_validation_v1.json")
 d=json.loads(p.read_text(encoding="utf-8"))
 assert d["status"]=="PASS_SIMULATION_ONLY_GATEWAY_AND_DIRECT_MEASUREMENT_INTERVAL_COVERAGE"
-assert d["sensor_block_count"]==131
-assert d["scalar_channel_count"]==423
+assert d["sensor_block_count"]==133
+assert d["current_sensor_count"]==92
+assert d["scalar_channel_count"]==429
 assert d["generator_candidate_channel_count"]==30
 assert d["generator_source_unit_metadata_verified"] is True
 assert d["generator_semantic_unit_mapping_verified"] is True

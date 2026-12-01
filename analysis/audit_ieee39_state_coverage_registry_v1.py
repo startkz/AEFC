@@ -20,15 +20,20 @@ assert d["generator_candidate_measurements"]["semantic_units"]=={"rotor_speed":"
 assert d["bus_voltage_measurements"]["planned_physical_sections"]==41
 assert d["bus_voltage_measurements"]["unique_logical_bus_predicates"]==39
 assert d["branch_current_measurements"]["line_component_count"]==34
-assert d["branch_current_measurements"]["line_components_both_terminals_instrumented"]==32
-assert d["branch_current_measurements"]["line_components_one_terminal_deferred"]==2
+assert d["branch_current_measurements"]["line_components_both_terminals_instrumented"]==34
+assert d["branch_current_measurements"]["line_components_one_terminal_deferred"]==0
 assert d["branch_current_measurements"]["transformer_component_count"]==12
 assert d["branch_current_measurements"]["transformers_both_windings_instrumented"]==12
-assert d["branch_current_measurements"]["inserted_current_sensor_phase_mapping_resolved_count"]==90
-assert d["branch_current_measurements"]["inserted_current_sensor_positive_polarity_count"] + d["branch_current_measurements"]["inserted_current_sensor_negative_polarity_count"] == 90
+assert d["branch_current_measurements"]["inserted_current_sensor_phase_mapping_resolved_count"]==92
+assert d["branch_current_measurements"]["inserted_current_sensor_positive_polarity_count"] + d["branch_current_measurements"]["inserted_current_sensor_negative_polarity_count"] == 92
+assert d["branch_current_measurements"]["composite_current_endpoint_kcl_verified_count"]==2
+assert d["branch_current_measurements"]["composite_current_endpoint_kcl_max_normalized_error"]<=1e-3
+assert d["branch_current_measurements"]["branch_current_trajectory_target_count"]==123
+assert d["branch_current_measurements"]["branch_current_trajectory_match_count"]==123
 assert d["branch_current_measurements"]["branch_current_trajectory_unchanged"] is True
 assert d["branch_current_measurements"]["max_branch_current_trajectory_relative_difference"] <= 1e-5
-assert d["aggregate_coverage"]["candidate_scalar_measurements_if_all_safe_targets_inserted"]==423
+assert d["aggregate_coverage"]["candidate_scalar_measurements_if_all_safe_targets_inserted"]==429
+assert d["aggregate_coverage"]["all_46_branch_current_path_instrumentation"] is True
 assert d["aggregate_coverage"]["trusted_gateway_connected_scalar_channels"]==0
 assert len(d["required_next_evidence"])==7
 assert "67 named generator AVR/governor state paths" in d["required_next_evidence"][3]
