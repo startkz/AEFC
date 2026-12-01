@@ -217,7 +217,6 @@ methods(Access=protected)
         s.stateModel=obj.stateModel;s.statePrior=obj.statePrior;
         s.previousCertifiedCommand=obj.previousCertifiedCommand;
         s.modelCertificateStatus=obj.modelCertificateStatus;
-        s.TrustedMeasurementInputConnected=obj.TrustedMeasurementInputConnected;
     end
     function loadObjectImpl(obj,s,wasLocked)
         if isfield(s,'cfg'),obj.cfg=s.cfg;end
@@ -231,7 +230,6 @@ methods(Access=protected)
         if isfield(s,'statePrior'),obj.statePrior=s.statePrior;end
         if isfield(s,'previousCertifiedCommand'),obj.previousCertifiedCommand=s.previousCertifiedCommand;end
         if isfield(s,'modelCertificateStatus'),obj.modelCertificateStatus=s.modelCertificateStatus;end
-        if isfield(s,'TrustedMeasurementInputConnected'),obj.TrustedMeasurementInputConnected=s.TrustedMeasurementInputConnected;end
         loadObjectImpl@matlab.System(obj,s,wasLocked);
         obj.ensureRuntimeState();
     end
