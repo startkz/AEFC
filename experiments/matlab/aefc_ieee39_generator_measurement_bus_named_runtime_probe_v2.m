@@ -17,12 +17,12 @@ for g=1:10
  sinkName=sprintf('AEFC_GENBUS_NAMED_%02d',g);
  varName=sprintf('AEFC_GENBUS_NAMED_%02d',g);
  sinkNames{g}=sinkName;varNames{g}=varName;
- sinkPath=[model '/' sinkName];
+ sinkPath=[genPath '/' sinkName];
  if getSimulinkBlockHandle(sinkPath)>0,delete_block(sinkPath);end
  add_block('simulink/Sinks/To Workspace',sinkPath, ...
   'VariableName',varName,'SaveFormat','Dataset','MaxDataPoints','inf','Decimation','1', ...
-  'Position',[950 220+45*g 1120 250+45*g]);
- add_line(model,[relativePath(model,bc) '/1'],[sinkName '/1'],'autorouting','on');
+  'Position',[950 220 1120 250]);
+ add_line(genPath,['Bus' newline 'Creator/1'],[sinkName '/1'],'autorouting','on');
 end
 % Capture the top-level 30-channel output with the same runtime interval.
 fullSink=[model '/AEFC_GEN_MEAS_BUS_NAMED_FULL'];
