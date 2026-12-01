@@ -11,6 +11,8 @@ on:
       - 'experiments/audit/aefc_ieee39_generator_measurement_bus_named_runtime_audit_v3.py'
       - 'analysis/build_ieee39_state_coverage_registry_v1.py'
       - 'analysis/audit_ieee39_state_coverage_registry_v1.py'
+      - 'experiments/matlab/aefc_ieee39_trusted_measurement_error_validation_v1.m'
+      - 'experiments/audit/aefc_ieee39_trusted_measurement_error_validation_audit_v1.py'
 permissions:
   contents: read
   actions: read
@@ -69,6 +71,15 @@ jobs:
             --interface-mapping results/ieee39_r2024b/interface_mapping.json \
             --output results/ieee39_safety_mapping/ieee39_state_coverage_registry_v1.json
           python analysis/audit_ieee39_state_coverage_registry_v1.py
+      - name: Validate bounded measurement error coverage and trusted ingress on IEEE39 traces
+        uses: matlab-actions/run-command@v3
+        with:
+          command: addpath('experiments/matlab'); aefc_ieee39_trusted_measurement_error_validation_v1
+      - name: Audit synthetic measurement error coverage and fail-closed state estimator
+        shell: bash
+        run: |
+          set -euo pipefail
+          python experiments/audit/aefc_ieee39_trusted_measurement_error_validation_audit_v1.py
       - name: Archive full-grid sensor pilot evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -85,6 +96,7 @@ jobs:
             results/ieee39_safety_mapping/native_ieee39_generator_measurement_bus_named_runtime_probe_v3.json
             results/ieee39_safety_mapping/generator_measurement_bus_named_runtime_audit_v3.json
             results/ieee39_safety_mapping/ieee39_state_coverage_registry_v1.json
+            results/ieee39_trusted_measurement_error_validation_v1/trusted_measurement_error_validation_v1.json
             experiments/matlab/aefc_ieee39_full_grid_sensor_insertion_pilot_v1.m
             experiments/audit/aefc_ieee39_full_grid_sensor_insertion_audit_v1.py
           if-no-files-found: warn
