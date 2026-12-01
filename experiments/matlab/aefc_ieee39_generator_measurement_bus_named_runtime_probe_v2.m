@@ -32,21 +32,21 @@ add_block('simulink/Sinks/To Workspace',fullSink,'VariableName','AEFC_GEN_MEAS_B
  'Position',[950 120 1150 160]);
 add_line(model,'Generators/1','AEFC_GEN_MEAS_BUS_NAMED_FULL/1','autorouting','on');
 
-% Ask Simulink to materialize the Bus object from each actual Bus Creator.
-busObjects=cell(10,1);busObjectNames=cell(10,1);busObjectErrors=cell(10,1);
+% Give the three already-audited Bus Creator input signals explicit,
+% valid element identifiers. This changes only signal metadata in memory;
+% it does not alter the physical plant or save the model.
+fieldNames={'rotorSpeed','terminalVoltage','rotorElectricalAngle'};
 for g=1:10
- try
-  bi=Simulink.Bus.createObject(model,busPaths{g});
-  busObjectNames{g}=bi.busName;
-  bo=evalin('base',bi.busName);
-  busObjects{g}=extractBusElements(bo,0);
-  busObjectErrors{g}='';
- catch ME
-  busObjects{g}=struct([]);
-  busObjectNames{g}='';
-  busObjectErrors{g}=ME.message;
+ bcPH=get_param(busPaths{g},'PortHandles');
+ assert(numel(bcPH.Inport)==3,'AEFC:NamedBusInputCount','Each generator bus must have three inputs');
+ for k=1:3
+  lineH=get_param(bcPH.Inport(k),'Line');
+  assert(lineH>0,'AEFC:NamedBusInputLine','Missing source line for %s input %d',busPaths{g},k);
+  set_param(lineH,'Name',fieldNames{k});
  end
 end
+busObjectNames=repmat({''},10,1);
+busObjectErrors=repmat({''},10,1);
 
 in=Simulink.SimulationInput(model);
 in=in.setModelParameter('StopTime','0.10','ReturnWorkspaceOutputs','on');
@@ -85,7 +85,7 @@ info.full_generator_bus_time_s=[fullTime(1),fullTime(end)];
 info.per_generator_bus_captures=records;
 info.per_generator_bus_creator_paths=busPaths;
 info.per_generator_bus_object_names=busObjectNames;
-info.per_generator_bus_object_elements=busObjects;
+info.per_generator_bus_object_elements=struct([]);
 info.per_generator_bus_object_errors=busObjectErrors;
 info.expected_flattened_channel_names=expectedNames;
 info.expected_flattened_channel_units=expectedUnits;
@@ -122,28 +122,8 @@ end
 function p=relativePath(model,full)
 prefix=[model '/'];assert(startsWith(full,prefix));p=extractAfter(full,prefix);
 end
-function out=extractBusElements(busObj,depth)
-out=struct('name',{},'data_type',{},'dimensions',{},'unit',{},'description',{},'nested',{},'error',{});
-if depth>4,return;end
-try
- els=busObj.Elements;
- for k=1:numel(els)
-  e=els(k);nested=struct([]);dt=safeText(e.DataType);
-  if startsWith(dt,'Bus:')
-   nm=strtrim(extractAfter(dt,'Bus:'));
-   try,nested=extractBusElements(evalin('base',nm),depth+1);catch,end
-  end
-  out(end+1)=struct('name',safeText(e.Name),'data_type',dt, ...
-   'dimensions',safeText(e.Dimensions),'unit',safeText(e.Unit), ...
-   'description',safeText(e.Description),'nested',nested,'error',''); %#ok<AGROW>
- end
-catch ME
- out=struct('name','','data_type','','dimensions','','unit','','description','', ...
-  'nested',struct([]),'error',ME.message);
-end
-end
 function rec=extractDataset(ds,gen)
-rec=struct('generator',generatorName(gen),'dataset_class',class(ds),'dataset_element_count',0, ...
+rec=struct('generator',gen,'dataset_class',class(ds),'dataset_element_count',0, ...
  'time_s',[],'elements',struct('name',{},'unit',{},'class',{},'dimensions',{},'values',{},'error',{}));
 try
  n=ds.numElements;rec.dataset_element_count=n;
