@@ -4,11 +4,14 @@ out=pathlib.Path("results/ieee39_safety_mapping/fullstate_gate_recheck_v1.json")
 out.parent.mkdir(parents=True,exist_ok=True)
 p=subprocess.run([sys.executable,"analysis/audit_ieee39_fullstate_gate.py",
  "--registry","configs/ieee39_fullstate_certification_requirements.json",
- "--mapping","results/ieee39_r2024b/interface_mapping.json"],
+ "--mapping","results/ieee39_r2024b/interface_mapping.json",
+ "--bus-port-audit","results/ieee39_safety_mapping/bus_port_connection_audit_v2.json"],
  check=True,capture_output=True,text=True)
 d=json.loads(p.stdout)
 assert d["status"]=="BLOCKED",d
 assert d["full_network_certified"] is False,d
+assert d["evidence"].get("bus_port_series_mapping_complete") is True,d
+assert d["evidence"].get("branch_topology_mapping_verified") is True,d
 blockers=d["blocking_requirements"]
 required=[
  "NO_FULLSTATE_ONLINE_OBSERVER_COVERAGE_PROOF",

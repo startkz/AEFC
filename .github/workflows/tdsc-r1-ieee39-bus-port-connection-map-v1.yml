@@ -41,7 +41,7 @@ jobs:
           name: TDSC-R1-native-IEEE39-bus-port-connection-map-v1
           path: |
             results/ieee39_safety_mapping/native_ieee39_bus_port_connection_map_v1.json
-            results/ieee39_safety_mapping/bus_port_connection_audit_v1.json
+            results/ieee39_safety_mapping/bus_port_connection_audit_v2.json
             experiments/matlab/aefc_ieee39_bus_port_connection_map_v1.m
             experiments/audit/aefc_ieee39_bus_port_connection_audit_v1.py
           if-no-files-found: warn

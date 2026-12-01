@@ -11,6 +11,7 @@ on:
       - 'configs/ieee39_trusted_measurement_contract_v1.json'
       - 'tests/test_ieee39_fullstate_gate.py'
       - 'results/ieee39_r2024b/interface_mapping.json'
+      - 'results/ieee39_safety_mapping/bus_port_connection_audit_v2.json'
 permissions:
   contents: read
 jobs:
@@ -37,6 +38,7 @@ jobs:
           name: TDSC-R1-IEEE39-fullstate-gate-recheck-v1
           path: |
             results/ieee39_safety_mapping/fullstate_gate_recheck_v1.json
+            results/ieee39_safety_mapping/bus_port_connection_audit_v2.json
             experiments/audit/aefc_ieee39_fullstate_gate_recheck_v1.py
             configs/ieee39_trusted_measurement_contract_v1.json
           if-no-files-found: error

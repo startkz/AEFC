@@ -12,7 +12,7 @@ import hashlib
 import json
 from pathlib import Path
 
-def inspect(registry:Path,mapping:Path,inventory:Path|None=None,comparison:Path|None=None):
+def inspect(registry:Path,mapping:Path,inventory:Path|None=None,comparison:Path|None=None,bus_port_audit:Path|None=None):
     spec=json.loads(registry.read_text())
     mp=json.loads(mapping.read_text())
     blockers=[]
@@ -80,6 +80,29 @@ def inspect(registry:Path,mapping:Path,inventory:Path|None=None,comparison:Path|
             blockers.append('NO_HMAC_KEY_PROVISIONING_PROOF')
         if not tc.get('sensor_origin_authentication_verified',False):
             blockers.append('NO_SENSOR_ORIGIN_AUTHENTICATION_PROOF')
+    if bus_port_audit is None:
+        blockers.append('NO_VERIFIED_123_BUS_PORT_46_BRANCH_ENDPOINT_MAP')
+    elif not bus_port_audit.is_file():
+        blockers.append('NO_VERIFIED_123_BUS_PORT_46_BRANCH_ENDPOINT_MAP')
+    else:
+        bpa=json.loads(bus_port_audit.read_text())
+        evidence['bus_port_current_series_count']=bpa.get('bus_port_current_series_count')
+        evidence['bus_port_series_mapping_complete']=bpa.get('bus_port_series_mapping_complete',False)
+        evidence['branch_component_count']=bpa.get('branch_component_count')
+        evidence['line_component_count']=bpa.get('line_component_count')
+        evidence['transformer_component_count']=bpa.get('transformer_component_count')
+        evidence['branch_topology_mapping_verified']=bpa.get('branch_topology_mapping_verified',False)
+        evidence['branch_endpoint_metadata_match_count']=bpa.get('branch_endpoint_metadata_match_count')
+        evidence['logical_bus_count']=bpa.get('logical_bus_count')
+        evidence['physical_bus_section_count']=bpa.get('physical_bus_section_count')
+        if (bpa.get('status')!='PASS_BUS_PORT_TO_BRANCH_ENDPOINT_TOPOLOGY_MAP'
+                or bpa.get('bus_port_current_series_count')!=123
+                or not bpa.get('bus_port_series_mapping_complete',False)
+                or bpa.get('branch_component_count')!=46
+                or bpa.get('line_component_count')!=34
+                or bpa.get('transformer_component_count')!=12
+                or not bpa.get('branch_topology_mapping_verified',False)):
+            blockers.append('UNVERIFIED_123_BUS_PORT_46_BRANCH_ENDPOINT_MAP')
     if not chain.get('gateway_connected_to_aefc_native_controller',False):
         blockers.append('TRUSTED_GATEWAY_NOT_CONNECTED_TO_CONTROLLER')
     actuator=spec.get('actuator_interface',{})
@@ -142,5 +165,6 @@ if __name__=='__main__':
     a.add_argument('--mapping',type=Path,default=Path('results/ieee39_r2024b/interface_mapping.json'))
     a.add_argument('--inventory',type=Path)
     a.add_argument('--comparison',type=Path)
+    a.add_argument('--bus-port-audit',type=Path)
     args=a.parse_args()
-    inspect(args.registry,args.mapping,args.inventory,args.comparison)
+    inspect(args.registry,args.mapping,args.inventory,args.comparison,args.bus_port_audit)

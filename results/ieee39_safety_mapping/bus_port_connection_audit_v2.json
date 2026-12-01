@@ -1,0 +1,830 @@
+{
+  "status": "PASS_BUS_PORT_TO_BRANCH_ENDPOINT_TOPOLOGY_MAP",
+  "source_run_id": 46564333804,
+  "source_artifact_id": 15447367698,
+  "source_map_sha256": "96e8f20c70666fbd110cccfa6d71521c3c9d1364c3319a0b46f694dc6c0f9afc",
+  "bus_port_current_series_count": 123,
+  "bus_port_series_mapping_complete": true,
+  "bus_port_series_unmapped_count": 0,
+  "bus_port_series_unique_key_count": 123,
+  "bus_port_records_with_branch_component": 94,
+  "bus_port_records_without_branch_component": 29,
+  "branch_component_count": 46,
+  "line_component_count": 34,
+  "transformer_component_count": 12,
+  "branch_components_with_two_logical_bus_endpoints": 46,
+  "branch_endpoint_metadata_match_count": 46,
+  "branch_topology_mapping_verified": true,
+  "branch_current_series_count": 126,
+  "branch_current_series_records_per_line": [
+    3
+  ],
+  "branch_current_series_records_per_transformer": [
+    2
+  ],
+  "physical_bus_section_count": 41,
+  "logical_bus_count": 39,
+  "split_logical_bus_sections": {
+    "16": [
+      "16_1",
+      "16_2"
+    ],
+    "26": [
+      "26_1",
+      "26_2"
+    ]
+  },
+  "physical_branch_port_edge_count": 94,
+  "unique_logical_branch_endpoint_edge_count": 92,
+  "branch_component_side_terminal_port_map_verified": false,
+  "signed_current_orientation_verified": false,
+  "thermal_limits_verified": false,
+  "full_network_safety_certified": false,
+  "branch_component_endpoints": [
+    {
+      "component": "B10_to_B11",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "10",
+        "11"
+      ],
+      "physical_bus_sections": [
+        "10",
+        "11"
+      ],
+      "declared_endpoint_buses": [
+        "10",
+        "11"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B10_to_B13",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "10",
+        "13"
+      ],
+      "physical_bus_sections": [
+        "10",
+        "13"
+      ],
+      "declared_endpoint_buses": [
+        "10",
+        "13"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B11_to_B6",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "6",
+        "11"
+      ],
+      "physical_bus_sections": [
+        "11",
+        "6"
+      ],
+      "declared_endpoint_buses": [
+        "6",
+        "11"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B13_to_B14",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "13",
+        "14"
+      ],
+      "physical_bus_sections": [
+        "13",
+        "14"
+      ],
+      "declared_endpoint_buses": [
+        "13",
+        "14"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B14_to_B15",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "14",
+        "15"
+      ],
+      "physical_bus_sections": [
+        "14",
+        "15"
+      ],
+      "declared_endpoint_buses": [
+        "14",
+        "15"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B15_to_B16",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "15",
+        "16"
+      ],
+      "physical_bus_sections": [
+        "15",
+        "16_1"
+      ],
+      "declared_endpoint_buses": [
+        "15",
+        "16"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B16_to_B17",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "16",
+        "17"
+      ],
+      "physical_bus_sections": [
+        "16_1",
+        "17"
+      ],
+      "declared_endpoint_buses": [
+        "16",
+        "17"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B16_to_B24",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "16",
+        "24"
+      ],
+      "physical_bus_sections": [
+        "16_1",
+        "24"
+      ],
+      "declared_endpoint_buses": [
+        "16",
+        "24"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B17_to_B27",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "17",
+        "27"
+      ],
+      "physical_bus_sections": [
+        "17",
+        "27"
+      ],
+      "declared_endpoint_buses": [
+        "17",
+        "27"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B18_to_B17",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "17",
+        "18"
+      ],
+      "physical_bus_sections": [
+        "17",
+        "18"
+      ],
+      "declared_endpoint_buses": [
+        "17",
+        "18"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B19_to_B16",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "16",
+        "19"
+      ],
+      "physical_bus_sections": [
+        "16_1",
+        "16_2",
+        "19"
+      ],
+      "declared_endpoint_buses": [
+        "16",
+        "19"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B1_to_B2",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "1",
+        "2"
+      ],
+      "physical_bus_sections": [
+        "1",
+        "2"
+      ],
+      "declared_endpoint_buses": [
+        "1",
+        "2"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B21_to_B16",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "16",
+        "21"
+      ],
+      "physical_bus_sections": [
+        "16_2",
+        "21"
+      ],
+      "declared_endpoint_buses": [
+        "16",
+        "21"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B21_to_B22",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "21",
+        "22"
+      ],
+      "physical_bus_sections": [
+        "21",
+        "22"
+      ],
+      "declared_endpoint_buses": [
+        "21",
+        "22"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B23_to_B22",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "22",
+        "23"
+      ],
+      "physical_bus_sections": [
+        "22",
+        "23"
+      ],
+      "declared_endpoint_buses": [
+        "22",
+        "23"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B23_to_B24",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "23",
+        "24"
+      ],
+      "physical_bus_sections": [
+        "23",
+        "24"
+      ],
+      "declared_endpoint_buses": [
+        "23",
+        "24"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B25_to_B26",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "25",
+        "26"
+      ],
+      "physical_bus_sections": [
+        "25",
+        "26_1",
+        "26_2"
+      ],
+      "declared_endpoint_buses": [
+        "25",
+        "26"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B26_to_B28",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "26",
+        "28"
+      ],
+      "physical_bus_sections": [
+        "26_1",
+        "28"
+      ],
+      "declared_endpoint_buses": [
+        "26",
+        "28"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B26_to_B29",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "26",
+        "29"
+      ],
+      "physical_bus_sections": [
+        "26_1",
+        "29"
+      ],
+      "declared_endpoint_buses": [
+        "26",
+        "29"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B27_to_B26",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "26",
+        "27"
+      ],
+      "physical_bus_sections": [
+        "26_1",
+        "27"
+      ],
+      "declared_endpoint_buses": [
+        "26",
+        "27"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B28_to_B29",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "28",
+        "29"
+      ],
+      "physical_bus_sections": [
+        "28",
+        "29"
+      ],
+      "declared_endpoint_buses": [
+        "28",
+        "29"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B2_to_B25",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "2",
+        "25"
+      ],
+      "physical_bus_sections": [
+        "2",
+        "25"
+      ],
+      "declared_endpoint_buses": [
+        "2",
+        "25"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B39_to_B1",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "1",
+        "39"
+      ],
+      "physical_bus_sections": [
+        "1",
+        "39"
+      ],
+      "declared_endpoint_buses": [
+        "1",
+        "39"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B3_to_B18",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "3",
+        "18"
+      ],
+      "physical_bus_sections": [
+        "18",
+        "3"
+      ],
+      "declared_endpoint_buses": [
+        "3",
+        "18"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B3_to_B2",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "2",
+        "3"
+      ],
+      "physical_bus_sections": [
+        "2",
+        "3"
+      ],
+      "declared_endpoint_buses": [
+        "2",
+        "3"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B4_to_B14",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "4",
+        "14"
+      ],
+      "physical_bus_sections": [
+        "14",
+        "4"
+      ],
+      "declared_endpoint_buses": [
+        "4",
+        "14"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B4_to_B3",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "3",
+        "4"
+      ],
+      "physical_bus_sections": [
+        "3",
+        "4"
+      ],
+      "declared_endpoint_buses": [
+        "3",
+        "4"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B5_to_B4",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "4",
+        "5"
+      ],
+      "physical_bus_sections": [
+        "4",
+        "5"
+      ],
+      "declared_endpoint_buses": [
+        "4",
+        "5"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B6_to_B5",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "5",
+        "6"
+      ],
+      "physical_bus_sections": [
+        "5",
+        "6"
+      ],
+      "declared_endpoint_buses": [
+        "5",
+        "6"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B7_to_B6",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "6",
+        "7"
+      ],
+      "physical_bus_sections": [
+        "6",
+        "7"
+      ],
+      "declared_endpoint_buses": [
+        "6",
+        "7"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B8_to_B5",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "5",
+        "8"
+      ],
+      "physical_bus_sections": [
+        "5",
+        "8"
+      ],
+      "declared_endpoint_buses": [
+        "5",
+        "8"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B8_to_B7",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "7",
+        "8"
+      ],
+      "physical_bus_sections": [
+        "7",
+        "8"
+      ],
+      "declared_endpoint_buses": [
+        "7",
+        "8"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B9_to_B39",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "9",
+        "39"
+      ],
+      "physical_bus_sections": [
+        "39",
+        "9"
+      ],
+      "declared_endpoint_buses": [
+        "9",
+        "39"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "B9_to_B8",
+      "type": "line",
+      "logical_bus_endpoints": [
+        "8",
+        "9"
+      ],
+      "physical_bus_sections": [
+        "8",
+        "9"
+      ],
+      "declared_endpoint_buses": [
+        "8",
+        "9"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "TF_B11_to_B12",
+      "type": "transformer",
+      "logical_bus_endpoints": [
+        "11",
+        "12"
+      ],
+      "physical_bus_sections": [
+        "11",
+        "12"
+      ],
+      "declared_endpoint_buses": [
+        "11",
+        "12"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "TF_B13_to_B12",
+      "type": "transformer",
+      "logical_bus_endpoints": [
+        "12",
+        "13"
+      ],
+      "physical_bus_sections": [
+        "12",
+        "13"
+      ],
+      "declared_endpoint_buses": [
+        "12",
+        "13"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "TF_B20_to_B19",
+      "type": "transformer",
+      "logical_bus_endpoints": [
+        "19",
+        "20"
+      ],
+      "physical_bus_sections": [
+        "19",
+        "20"
+      ],
+      "declared_endpoint_buses": [
+        "19",
+        "20"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "TF_B22_to_B35",
+      "type": "transformer",
+      "logical_bus_endpoints": [
+        "22",
+        "35"
+      ],
+      "physical_bus_sections": [
+        "22",
+        "35"
+      ],
+      "declared_endpoint_buses": [
+        "22",
+        "35"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "TF_B25_to_B37",
+      "type": "transformer",
+      "logical_bus_endpoints": [
+        "25",
+        "37"
+      ],
+      "physical_bus_sections": [
+        "25",
+        "37"
+      ],
+      "declared_endpoint_buses": [
+        "25",
+        "37"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "TF_B2_to_B30",
+      "type": "transformer",
+      "logical_bus_endpoints": [
+        "2",
+        "30"
+      ],
+      "physical_bus_sections": [
+        "2",
+        "30"
+      ],
+      "declared_endpoint_buses": [
+        "2",
+        "30"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "TF_B31_to_B6",
+      "type": "transformer",
+      "logical_bus_endpoints": [
+        "6",
+        "31"
+      ],
+      "physical_bus_sections": [
+        "31",
+        "6"
+      ],
+      "declared_endpoint_buses": [
+        "6",
+        "31"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "TF_B32_to_B10",
+      "type": "transformer",
+      "logical_bus_endpoints": [
+        "10",
+        "32"
+      ],
+      "physical_bus_sections": [
+        "10",
+        "32"
+      ],
+      "declared_endpoint_buses": [
+        "10",
+        "32"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "TF_B33_to_B19",
+      "type": "transformer",
+      "logical_bus_endpoints": [
+        "19",
+        "33"
+      ],
+      "physical_bus_sections": [
+        "19",
+        "33"
+      ],
+      "declared_endpoint_buses": [
+        "19",
+        "33"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "TF_B34_to_B20",
+      "type": "transformer",
+      "logical_bus_endpoints": [
+        "20",
+        "34"
+      ],
+      "physical_bus_sections": [
+        "20",
+        "34"
+      ],
+      "declared_endpoint_buses": [
+        "20",
+        "34"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "TF_B36_to_B23",
+      "type": "transformer",
+      "logical_bus_endpoints": [
+        "23",
+        "36"
+      ],
+      "physical_bus_sections": [
+        "23",
+        "36"
+      ],
+      "declared_endpoint_buses": [
+        "23",
+        "36"
+      ],
+      "endpoint_metadata_match": true
+    },
+    {
+      "component": "TF_B38_to_B29",
+      "type": "transformer",
+      "logical_bus_endpoints": [
+        "29",
+        "38"
+      ],
+      "physical_bus_sections": [
+        "29",
+        "38"
+      ],
+      "declared_endpoint_buses": [
+        "29",
+        "38"
+      ],
+      "endpoint_metadata_match": true
+    }
+  ],
+  "interpretation": "All 123 logged bus-port current series map one-to-one to the 123 physical busbar port-connectivity records. Busbar-side topology identifies two distinct logical bus endpoints for every one of 34 lines and 12 transformers and matches the endpoint_bus_a/endpoint_bus_b metadata in the branch-current series. Physical buses 16 and 26 are each represented by two Simscape bus sections. Direct branch-component terminal-port metadata and signed current orientation are not yet certified; no thermal limits or full-network safety certification are claimed."
+}
