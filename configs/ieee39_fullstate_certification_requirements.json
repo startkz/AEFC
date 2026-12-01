@@ -267,7 +267,7 @@
     "thermal_limits_validated": false,
     "line_parameter_equivalence": {
       "source_parameter_inventory_run_id": 45931696089,
-      "verified_by_audit_run_id": 45954314407,
+      "verified_by_audit_run_id": 46554506400,
       "native_line_count": 34,
       "matpower_line_count": 34,
       "positive_sequence_formula": "R1=R-Rm; L1=L-M; C1=Cg+3*Cl",
@@ -304,7 +304,7 @@
       "tap_equivalence_verified": false,
       "matpower_RATE_A_applicable_to_native_windings": false,
       "thermal_limit_verified": false,
-      "verified_by_audit_run_id": 45954314407,
+      "verified_by_audit_run_id": 46554506400,
       "matpower_RATE_A_applied_to_transformer_windings": false,
       "transformer_tap_match_count": 0,
       "transformer_winding_voltage_base_match_count": 3,
@@ -313,7 +313,7 @@
     "transformer_thermal_limit_source": "Native transformer SRated=100 MW and VRated1/VRated2; requires confirmation of apparent-power interpretation and winding-current measurement convention.",
     "parameter_equivalence_audit_v2": {
       "source_parameter_inventory_run_id": 45931696089,
-      "verified_by_audit_run_id": 45954314407,
+      "verified_by_audit_run_id": 46554506400,
       "line_positive_sequence_formula": {
         "R1": "(R-Rm)*length",
         "X1": "2*pi*f*(L-M)*length",
@@ -378,7 +378,7 @@
       "line_thermal_ampacity_verified": false,
       "transformer_thermal_limits_verified": false,
       "full_network_safety_certified": false,
-      "status": "PASS_LINE_POSITIVE_SEQUENCE_AND_TRANSFORMER_SERIES_PARAMETER_AUDIT"
+      "status": "PASS_LINE_POSITIVE_SEQUENCE_AND_TRANSFORMER_SERIES_AUDIT_WITH_LIMITATIONS"
     },
     "rateA_current_equivalent_scope": "MATPOWER case39 345-kV bus-base equivalent only; not valid as a native 22-kV transformer-winding current limit.",
     "native_transformer_winding_voltage_kV": [
@@ -402,7 +402,7 @@
     "Re-run the full-state promotion gate and the six-method independent recovery holdout only after all required predicates are evidenced."
   ],
   "latest_promotion_gate_recheck": {
-    "run_id": 45956318729,
+    "run_id": 46554749054,
     "status": "BLOCKED",
     "full_network_certified": false,
     "blocking_requirement_count": 18,
@@ -426,7 +426,7 @@
       "NO_HASH_PINNED_NATIVE_FULLSTATE_MODEL_ARTIFACT",
       "NO_INDEPENDENT_SIX_METHOD_RECOVERY_HOLDOUT"
     ],
-    "interpretation": "The latest gate artifact remains blocked with 18 material predicates. The single-point Bus16 sensor insertion does not close full-grid coverage, trust, observer, reachability, or backup-control requirements."
+    "interpretation": "The gate script completed successfully, but the decision remains BLOCKED with 18 material requirements. The Bus16 single-point sensor pilot and positive-sequence line parameter equivalence do not close full-state observer, error-bound, reachability, emergency-control, or independent recovery-holdout requirements."
   },
   "online_sensor_insertion_pilot": {
     "source_run_id": 46380232349,
