@@ -17,7 +17,9 @@ on:
       - 'experiments/matlab/aefc_ieee39_partial_state_envelope.m'
       - 'experiments/matlab/aefc_ieee39_partial_state_envelope_selftest.m'
       - 'experiments/matlab/AEFCTrustedMeasurementGateway.m'
-      - 'experiments/matlab/aefc_trusted_measurement_gateway_block_selftest.m'
+      - 'experiments/matlab/aefc_trusted_measurement_gateway_block_selftest; aefc_ieee39_partial_state_monitor_block_selftest.m'
+      - 'experiments/matlab/AEFCIEEE39PartialStateMonitor.m'
+      - 'experiments/matlab/aefc_ieee39_partial_state_monitor_block_selftest.m'
       - 'configs/ieee39_trusted_measurement_contract_v1.json'
 permissions:
   contents: read
@@ -52,6 +54,8 @@ jobs:
             experiments/matlab/aefc_ieee39_partial_state_envelope_selftest.m
             experiments/matlab/AEFCTrustedMeasurementGateway.m
             experiments/matlab/aefc_trusted_measurement_gateway_block_selftest.m
+            experiments/matlab/AEFCIEEE39PartialStateMonitor.m
+            experiments/matlab/aefc_ieee39_partial_state_monitor_block_selftest.m
             configs/ieee39_trusted_measurement_contract_v1.json
           if-no-files-found: error
           retention-days: 90
