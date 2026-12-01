@@ -28,6 +28,8 @@ The Bus16 pilot inserted:
 
 The two pilot runs 46380232349 and 46379977111 reconciled sensor signals with native Simscape records. The sensor insertion did not measurably perturb the plant trajectory.
 
+**Sampling qualification:** the saved Bus16 pilot artifact contains 481 samples over 0–8 s for each sensor-output trace, corresponding to 60 Hz sampling. The native Simscape B16–B17 current record contains 12,001 samples over the same interval (approximately 1,440 Hz). The sensor-output Nyquist frequency is therefore 30 Hz, below the 60 Hz fundamental. The existing reconciliation establishes sample-instant correspondence only; it does not reconstruct the AC waveform, cycle RMS, positive-sequence phasors, or a thermal-current quantity. The voltage/current converter output-unit fields are also blank in the saved pilot artifact. Until higher-rate acquisition, anti-aliasing, and validated RMS/phasor extraction are implemented, these six Bus16 channels must be treated as instantaneous samples and must not be used as RMS voltage or branch-thermal safety predicates.
+
 This is evidence for signal-path correctness and numerical reconciliation only. It does **not** establish real sensor calibration, physical measurement uncertainty, sensor-origin authentication, or full-grid measurement coverage.
 
 ### 2.3 Partial channel set
