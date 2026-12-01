@@ -56,6 +56,7 @@ methods(Access=protected)
                 packet.calibration_id{k}=sprintf('UNEXPECTED_CALIBRATION_CODE_%.0f',calibrationCodes(k));
             end
         end
+        packet.contract_id=char(obj.contract.contract_id);
         packet.value=rawValues;packet.timestamp_s=timestamps;
         packet.sequence=sequences;packet.valid=validMask;
         if numel(authTagBytes)==32 && all(isfinite(double(authTagBytes(:)))) && ...
