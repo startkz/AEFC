@@ -26,7 +26,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen1.terminal_voltage",
@@ -47,7 +49,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen1.rotor_electrical_angle",
@@ -68,7 +72,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen2.rotor_speed",
@@ -89,7 +95,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen2.terminal_voltage",
@@ -110,7 +118,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen2.rotor_electrical_angle",
@@ -131,7 +141,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen3.rotor_speed",
@@ -152,7 +164,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen3.terminal_voltage",
@@ -173,7 +187,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen3.rotor_electrical_angle",
@@ -194,7 +210,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen4.rotor_speed",
@@ -215,7 +233,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen4.terminal_voltage",
@@ -236,7 +256,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen4.rotor_electrical_angle",
@@ -257,7 +279,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen5.rotor_speed",
@@ -278,7 +302,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen5.terminal_voltage",
@@ -299,7 +325,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen5.rotor_electrical_angle",
@@ -320,7 +348,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen6.rotor_speed",
@@ -341,7 +371,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen6.terminal_voltage",
@@ -362,7 +394,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen6.rotor_electrical_angle",
@@ -383,7 +417,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen7.rotor_speed",
@@ -404,7 +440,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen7.terminal_voltage",
@@ -425,7 +463,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen7.rotor_electrical_angle",
@@ -446,7 +486,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen8.rotor_speed",
@@ -467,7 +509,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen8.terminal_voltage",
@@ -488,7 +532,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen8.rotor_electrical_angle",
@@ -509,7 +555,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen9.rotor_speed",
@@ -530,7 +578,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen9.terminal_voltage",
@@ -551,7 +601,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen9.rotor_electrical_angle",
@@ -572,7 +624,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen10.rotor_speed",
@@ -593,7 +647,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen10.terminal_voltage",
@@ -614,7 +670,9 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "gen10.rotor_electrical_angle",
@@ -635,13 +693,15 @@
       "runtime_field_name_verified": false,
       "runtime_unit_verified": false,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "sensor_reconciliation_verified": false,
+      "evidence_reference": ""
     },
     {
       "channel_id": "bus16_1.voltage.phase_a",
       "source_id": "SimscapeSensor:IEEE39BusSystem_AEFCStress/Grid/AEFC_BUS16_LINE_VOLTAGE_SENSOR/A",
       "source_type": "Line Voltage Sensor (Three-Phase) at Bus16_1",
-      "bus_field_candidate": null,
+      "bus_field_candidate": "",
       "calibration_id": null,
       "unit": null,
       "error_bound": null,
@@ -654,19 +714,17 @@
       "runtime_channel_index": null,
       "runtime_field_name_verified": true,
       "runtime_unit_verified": false,
-      "evidence_run_ids": [
-        46380232349,
-        46379977111
-      ],
       "sensor_reconciliation_verified": true,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "bus_creator_input_role": "",
+      "evidence_reference": "46380232349,46379977111"
     },
     {
       "channel_id": "bus16_1.voltage.phase_b",
       "source_id": "SimscapeSensor:IEEE39BusSystem_AEFCStress/Grid/AEFC_BUS16_LINE_VOLTAGE_SENSOR/B",
       "source_type": "Line Voltage Sensor (Three-Phase) at Bus16_1",
-      "bus_field_candidate": null,
+      "bus_field_candidate": "",
       "calibration_id": null,
       "unit": null,
       "error_bound": null,
@@ -679,19 +737,17 @@
       "runtime_channel_index": null,
       "runtime_field_name_verified": true,
       "runtime_unit_verified": false,
-      "evidence_run_ids": [
-        46380232349,
-        46379977111
-      ],
       "sensor_reconciliation_verified": true,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "bus_creator_input_role": "",
+      "evidence_reference": "46380232349,46379977111"
     },
     {
       "channel_id": "bus16_1.voltage.phase_c",
       "source_id": "SimscapeSensor:IEEE39BusSystem_AEFCStress/Grid/AEFC_BUS16_LINE_VOLTAGE_SENSOR/C",
       "source_type": "Line Voltage Sensor (Three-Phase) at Bus16_1",
-      "bus_field_candidate": null,
+      "bus_field_candidate": "",
       "calibration_id": null,
       "unit": null,
       "error_bound": null,
@@ -704,19 +760,17 @@
       "runtime_channel_index": null,
       "runtime_field_name_verified": true,
       "runtime_unit_verified": false,
-      "evidence_run_ids": [
-        46380232349,
-        46379977111
-      ],
       "sensor_reconciliation_verified": true,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "bus_creator_input_role": "",
+      "evidence_reference": "46380232349,46379977111"
     },
     {
       "channel_id": "line_b16_b17.current.phase_a",
       "source_id": "SimscapeSensor:IEEE39BusSystem_AEFCStress/Grid/AEFC_B16_B17_CURRENT_SENSOR/A",
       "source_type": "Current Sensor (Three-Phase), B16-B17 terminal 1",
-      "bus_field_candidate": null,
+      "bus_field_candidate": "",
       "calibration_id": null,
       "unit": null,
       "error_bound": null,
@@ -729,19 +783,17 @@
       "runtime_channel_index": null,
       "runtime_field_name_verified": true,
       "runtime_unit_verified": false,
-      "evidence_run_ids": [
-        46380232349,
-        46379977111
-      ],
       "sensor_reconciliation_verified": true,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "bus_creator_input_role": "",
+      "evidence_reference": "46380232349,46379977111"
     },
     {
       "channel_id": "line_b16_b17.current.phase_b",
       "source_id": "SimscapeSensor:IEEE39BusSystem_AEFCStress/Grid/AEFC_B16_B17_CURRENT_SENSOR/B",
       "source_type": "Current Sensor (Three-Phase), B16-B17 terminal 1",
-      "bus_field_candidate": null,
+      "bus_field_candidate": "",
       "calibration_id": null,
       "unit": null,
       "error_bound": null,
@@ -754,19 +806,17 @@
       "runtime_channel_index": null,
       "runtime_field_name_verified": true,
       "runtime_unit_verified": false,
-      "evidence_run_ids": [
-        46380232349,
-        46379977111
-      ],
       "sensor_reconciliation_verified": true,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "bus_creator_input_role": "",
+      "evidence_reference": "46380232349,46379977111"
     },
     {
       "channel_id": "line_b16_b17.current.phase_c",
       "source_id": "SimscapeSensor:IEEE39BusSystem_AEFCStress/Grid/AEFC_B16_B17_CURRENT_SENSOR/C",
       "source_type": "Current Sensor (Three-Phase), B16-B17 terminal 1",
-      "bus_field_candidate": null,
+      "bus_field_candidate": "",
       "calibration_id": null,
       "unit": null,
       "error_bound": null,
@@ -779,13 +829,11 @@
       "runtime_channel_index": null,
       "runtime_field_name_verified": true,
       "runtime_unit_verified": false,
-      "evidence_run_ids": [
-        46380232349,
-        46379977111
-      ],
       "sensor_reconciliation_verified": true,
       "source_code": null,
-      "calibration_code": null
+      "calibration_code": null,
+      "bus_creator_input_role": "",
+      "evidence_reference": "46380232349,46379977111"
     }
   ],
   "integrity_mechanism": "HMAC-SHA256",
@@ -827,5 +875,29 @@
   "simulink_gateway_block": "experiments/matlab/AEFCTrustedMeasurementGateway.m",
   "simulink_gateway_block_selftest": "experiments/matlab/aefc_trusted_measurement_gateway_block_selftest.m",
   "simulink_gateway_block_connected": false,
-  "source_and_calibration_codes_assigned": false
+  "source_and_calibration_codes_assigned": false,
+  "channel_schema_fields": [
+    "channel_id",
+    "source_id",
+    "source_type",
+    "bus_field_candidate",
+    "bus_creator_input_role",
+    "calibration_id",
+    "unit",
+    "error_bound",
+    "plausibility_lower",
+    "plausibility_upper",
+    "max_rate_per_s",
+    "max_age_s",
+    "calibration_verified",
+    "error_bound_verified",
+    "runtime_channel_index",
+    "runtime_field_name_verified",
+    "runtime_unit_verified",
+    "sensor_reconciliation_verified",
+    "source_code",
+    "calibration_code",
+    "evidence_reference"
+  ],
+  "channel_schema_uniform": true
 }
