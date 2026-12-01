@@ -1,6 +1,6 @@
 function aefc_ieee39_full_grid_sensor_insertion_pilot_v1
 % Simulation-only full-grid sensor insertion preflight.
-% Inserts 41 bus-voltage sensors and 92 branch-terminal current sensors
+% Inserts 41 bus-voltage sensors and 90 safe-to-insert branch-terminal current sensors
 % using the topology-grounded plan. It compares sensorized and baseline
 % native trajectories and reconciles direct single-component current ports.
 repo=pwd;
@@ -81,7 +81,7 @@ for i=1:numel(currentTargets)
   'bus_port_handle',busPort,'component_port_handle',componentPort);
  branchLineHandles(i)=branchLine;
 end
-assert(numel(unique(branchLineHandles))==92,'AEFC:FGDuplicateBranchLine','Current sensor targets share a branch line handle');
+assert(numel(unique(branchLineHandles))==numel(currentTargets),'AEFC:FGDuplicateBranchLine','Current sensor targets share a branch line handle');
 assert(faultConnectedToBus(fault,[grid '/Bus16_1']),'AEFC:FGFaultBefore','Native Bus16 fault is not connected before instrumentation');
 
 lineVoltageLib=['ee_lib/Sensors &' newline 'Transducers/Line Voltage Sensor' newline '(Three-Phase)'];
@@ -282,7 +282,7 @@ audit.sensor_error_bounds_verified=false;
 audit.sensor_integrity_verified=false;
 audit.full_state_observer_verified=false;
 audit.full_network_safety_certified=false;
-audit.interpretation=['This is a simulation-only passive sensorization preflight. It instruments all 41 physical bus sections and all 92 line/transformer terminals, ' ...
+audit.interpretation=['This is a simulation-only passive sensorization preflight. It instruments all 41 physical bus sections and 90 safe-to-insert line/transformer terminals; two split-bus composite line terminals are deferred, ' ...
  'checks that the original native bus-voltage and generator-speed trajectories are unchanged, and reconciles the 89 single-component current ports ' ...
  'against native Simscape bus-port current logs. Three composite line terminals are retained as explicit reconciliation exceptions. Sensor outputs are routed ' ...
  'to workspace sinks only; the controller wiring is unchanged. No sensor calibration, injected error bound, trusted gateway integration, thermal rating, ' ...
