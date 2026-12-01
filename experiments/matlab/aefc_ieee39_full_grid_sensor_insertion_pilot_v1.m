@@ -281,7 +281,8 @@ for i=1:numel(currentRecords)
    nativeSum=nativeSum+nativeAtSensor;
    referencePorts{end+1}=[busSection '.' portLabel]; %#ok<AGROW>
   end
-  match=bestCurrentMatch(s,nativeSum);
+  nativeComposite=struct('time_s',s.time_s,'values_real',nativeSum);
+  match=bestCurrentMatch(s,nativeComposite);
   phasePermutation=double(match.phase_permutation)-double('0');
   nativePermuted=nativeSum(:,phasePermutation);
   kclResidual=s.values_real+nativePermuted;
