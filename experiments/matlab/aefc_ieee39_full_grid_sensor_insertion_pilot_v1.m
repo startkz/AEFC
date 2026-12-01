@@ -194,7 +194,7 @@ end
 currentMatchRows=repmat(struct('component','','component_port','', ...
  'bus_section','','bus_port','','composite',false,'match_basis','', ...
  'normalized_max_abs_error',NaN,'max_abs_error_A',NaN,'matched',false),numel(currentRecords),1);
-currentData=cell(92,1);directMatchErrors=[];
+currentData=cell(numel(currentRecords),1);directMatchErrors=[];
 for i=1:numel(currentRecords)
  rec=currentRecords(i);s=readWorkspaceSeries(sensorOut,rec.variable_name);
  assert(size(s.values_real,2)==3&&numel(s.time_s)>=2,'AEFC:FGCurrentSensorShape','Bad current sensor output %s',rec.variable_name);
