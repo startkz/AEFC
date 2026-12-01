@@ -18,12 +18,23 @@ def main():
     ap.add_argument("--plan",required=True)
     ap.add_argument("--sensor-audit",required=True)
     ap.add_argument("--interface-mapping",required=True)
+    ap.add_argument("--bus-port-audit",required=True)
     ap.add_argument("--output",required=True)
     a=ap.parse_args()
     gen=load(a.generator_map)
     plan=load(a.plan)
     sensor=load(a.sensor_audit)
     iface=load(a.interface_mapping)
+    busport=load(a.bus_port_audit)
+    assert busport["status"]=="PASS_BUS_PORT_TO_BRANCH_ENDPOINT_TOPOLOGY_MAP"
+    assert busport["bus_port_current_series_count"]==123
+    assert busport["bus_port_series_mapping_complete"] is True
+    assert busport["bus_port_series_unmapped_count"]==0
+    assert busport["branch_component_count"]==46
+    assert busport["line_component_count"]==34
+    assert busport["transformer_component_count"]==12
+    assert busport["branch_endpoint_metadata_match_count"]==46
+    assert busport["branch_topology_mapping_verified"] is True
 
     channels=gen["channel_map"]
     assert len(channels)==30
@@ -119,6 +130,26 @@ def main():
         "model":gen["model"],
         "evidence_mode":"native IEEE39 simulation instrumentation inventory; not a physical sensor certification",
         "status":"PASS_SIMULATION_INSTRUMENTATION_COVERAGE_REGISTRY_ONLY" if sensor_pass else "PENDING_OR_PARTIAL_SENSOR_INSERTION",
+        "bus_port_current_topology":{
+            "bus_port_current_series_count":int(busport["bus_port_current_series_count"]),
+            "bus_port_series_mapping_complete":bool(busport["bus_port_series_mapping_complete"]),
+            "bus_port_series_unmapped_count":int(busport["bus_port_series_unmapped_count"]),
+            "bus_port_records_with_branch_component":int(busport["bus_port_records_with_branch_component"]),
+            "bus_port_records_without_branch_component":int(busport["bus_port_records_without_branch_component"]),
+            "physical_bus_section_count":int(busport["physical_bus_section_count"]),
+            "logical_bus_count":int(busport["logical_bus_count"]),
+            "split_logical_bus_sections":busport["split_logical_bus_sections"],
+            "branch_component_count":int(busport["branch_component_count"]),
+            "line_component_count":int(busport["line_component_count"]),
+            "transformer_component_count":int(busport["transformer_component_count"]),
+            "branch_endpoint_metadata_match_count":int(busport["branch_endpoint_metadata_match_count"]),
+            "branch_topology_mapping_verified":bool(busport["branch_topology_mapping_verified"]),
+            "physical_branch_port_edge_count":int(busport["physical_branch_port_edge_count"]),
+            "unique_logical_branch_endpoint_edge_count":int(busport["unique_logical_branch_endpoint_edge_count"]),
+            "branch_component_side_terminal_port_map_verified":bool(busport["branch_component_side_terminal_port_map_verified"]),
+            "signed_current_orientation_verified":bool(busport["signed_current_orientation_verified"]),
+            "thermal_limits_verified":bool(busport["thermal_limits_verified"])
+        },
         "generator_candidate_measurements":{
             "count":len(channels),
             "source_role_order_verified":gen["source_role_order_verified"],
@@ -162,6 +193,12 @@ def main():
             ],
             "inserted_current_sensor_match_count":int(sensor.get("direct_current_sensor_match_count",0)),
             "inserted_current_sensor_target_count":int(sensor.get("direct_current_sensor_target_count",0)),
+            "inserted_current_sensor_phase_mapping_resolved_count":int(sensor.get("current_sensor_phase_mapping_resolved_count",0)),
+            "inserted_current_sensor_phase_identity_mapping_count":int(sensor.get("current_sensor_phase_identity_mapping_count",0)),
+            "inserted_current_sensor_positive_polarity_count":int(sensor.get("current_sensor_positive_polarity_count",0)),
+            "inserted_current_sensor_negative_polarity_count":int(sensor.get("current_sensor_negative_polarity_count",0)),
+            "branch_current_trajectory_unchanged":bool(sensor.get("branch_current_trajectory_unchanged",False)),
+            "max_branch_current_trajectory_relative_difference":float(sensor.get("max_branch_current_trajectory_relative_difference",float("inf"))),
             "composite_unique_endpoint_match_count":int(sensor.get("composite_current_endpoint_match_count",0)),
             "three_phase_scalar_channels":3*(line_inserted+tf_inserted)
         },
@@ -194,7 +231,7 @@ def main():
             "actuation_authorized":False
         },
         "required_next_evidence":[
-            "Complete internal-node series-current sensor insertion for B19 to B16 at Bus16_1 and B25 to B26 at Bus26_1; reconcile phase and polarity against independent Simscape component-current series.",
+            "Complete internal-node series-current sensor insertion for B19 to B16 at Bus16_1 and B25 to B26 at Bus26_1. The 90 inserted line/transformer terminal channels have phase/polarity reconciliation; the two deferred line endpoints remain unresolved.",
             "The 0.1% bounded-error contract and HMAC/replay/freshness/plausibility tests are simulation-only; obtain independent field calibration, sensor error bounds, hardware key provisioning and time-synchronization evidence before deployment claims.",
             "Map measured branch-current magnitudes to independently sourced line and transformer thermal ratings; thermal-limit coverage is not yet validated.",
             "Complete the native DAE/Simulink state map: 67 named generator AVR/governor state paths match the linearization, but 271/258 generic STATE_1 coordinates remain without physical block-path identities.",
@@ -205,7 +242,7 @@ def main():
         "non_claims":[
             "The 423 candidate scalar measurements are not 423 independently calibrated or authenticated sensors.",
             "The 30 generator outputs are candidate channels; only four speed channels are currently connected to the native controller.",
-            "The 41 bus voltage sensor paths and 90 current sensor paths are simulation-only instrumentations.",
+            "The 41 bus voltage sensor paths and 90 current sensor paths are simulation-only instrumentations; two of 68 line terminal current targets remain deferred.",
             "A simulation-only sensor insertion, synthetic error-envelope test and trajectory match do not establish field calibration, physical sensor integrity, full-state observability or network safety.",
             "No complete IEEE39 state observer or full-network safety certificate is established."
         ]

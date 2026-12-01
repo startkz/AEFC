@@ -11,6 +11,7 @@ on:
       - 'experiments/audit/aefc_ieee39_generator_measurement_bus_named_runtime_audit_v3.py'
       - 'analysis/build_ieee39_state_coverage_registry_v1.py'
       - 'analysis/audit_ieee39_state_coverage_registry_v1.py'
+      - 'results/ieee39_safety_mapping/bus_port_connection_audit_v2.json'
       - 'experiments/matlab/aefc_ieee39_trusted_measurement_error_validation_v1.m'
       - 'experiments/audit/aefc_ieee39_trusted_measurement_error_validation_audit_v1.py'
 permissions:
@@ -69,6 +70,7 @@ jobs:
             --plan artifacts/full_grid_sensor_plan/results/ieee39_safety_mapping/full_grid_sensor_insertion_plan_v1.json \
             --sensor-audit results/ieee39_full_grid_sensor_insertion_v1/full_grid_sensor_insertion_audit_v1.json \
             --interface-mapping results/ieee39_r2024b/interface_mapping.json \
+            --bus-port-audit results/ieee39_safety_mapping/bus_port_connection_audit_v2.json \
             --output results/ieee39_safety_mapping/ieee39_state_coverage_registry_v1.json
           python analysis/audit_ieee39_state_coverage_registry_v1.py
       - name: Validate bounded measurement error coverage and trusted ingress on IEEE39 traces
