@@ -300,17 +300,31 @@ end
 function rows=collectGeneratorSimscapeSeries(logNode,generatorPaths)
 rows=struct('path',{},'unit',{},'time_s',{},'values',{});
 if ~isa(logNode,'simscape.logging.Node'),return;end
-stack={logNode};paths={char(get_param(bdroot,'Name'))};head=1;visited=0;
-while head<=numel(stack)&&visited<100000
+% Restrict traversal to the Generators subtree. Walking the complete
+% IEEE39 Simscape log includes the large Grid network and is unnecessary
+% for these 30 generator measurement-source unit checks.
+genNode=[];
+try,genNode=logNode.Generators;catch,end
+if ~isa(genNode,'simscape.logging.Node')
+ names=properties(logNode);
+ for q=1:numel(names)
+  if strcmpi(names{q},'Generators')
+   try,genNode=logNode.(names{q});catch,end
+   break;
+  end
+ end
+end
+if ~isa(genNode,'simscape.logging.Node'),return;end
+stack={genNode};paths={'Generators'};head=1;visited=0;maxNodes=30000;maxDepth=20;
+while head<=numel(stack)&&visited<maxNodes
  nd=stack{head};parent=paths{head};head=head+1;visited=visited+1;
- if numel(strsplit(parent,'/'))>30,continue;end
+ if numel(strsplit(parent,'/'))>maxDepth,continue;end
  names=properties(nd);
  for j=1:numel(names)
   key=names{j};child=[];try,child=nd.(key);catch,end
   if isa(child,'simscape.logging.Node')
    stack{end+1}=child;paths{end+1}=[parent '/' key]; %#ok<AGROW>
-  elseif isa(child,'simscape.logging.Series')
-   if ~strcmp(key,'series'),continue;end
+  elseif isa(child,'simscape.logging.Series')&&strcmp(key,'series')
    relevant=false;
    for g=1:numel(generatorPaths)
     if contains(parent,generatorPaths{g}),relevant=true;break;end
