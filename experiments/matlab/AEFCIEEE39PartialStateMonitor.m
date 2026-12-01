@@ -13,12 +13,16 @@ end
 methods(Access=protected)
     function setupImpl(obj,~,~,~,~)
         obj.contract=jsondecode(fileread(obj.ContractPath));
+        rawChannels=obj.contract.channels;
+        if iscell(rawChannels),obj.contract.channels=rawChannels(:);else,obj.contract.channels=num2cell(rawChannels(:));end
         assert(numel(obj.contract.channels)==double(obj.ChannelCount), ...
             'AEFC:PartialMonitorContract','Partial monitor channel count mismatch');
     end
     function [center,lower,upper,status]=stepImpl(obj,inCenter,inLower,inUpper,gatewayStatus)
         if isempty(obj.contract)
             obj.contract=jsondecode(fileread(obj.ContractPath));
+            rawChannels=obj.contract.channels;
+            if iscell(rawChannels),obj.contract.channels=rawChannels(:);else,obj.contract.channels=num2cell(rawChannels(:));end
         end
         n=double(obj.ChannelCount);m=double(obj.OutputDimension);
         inCenter=double(inCenter(:));inLower=double(inLower(:));inUpper=double(inUpper(:));
@@ -31,7 +35,7 @@ methods(Access=protected)
             status=[0;n;10;0;0;0];return;
         end
         ids=cell(n,1);
-        for k=1:n,ids{k}=char(obj.contract.channels(k).channel_id);end
+        for k=1:n,ids{k}=char(obj.contract.channels{k}.channel_id);end
         snap=struct('valid',true,'contract_id',char(obj.contract.contract_id), ...
             'channel_id',{ids},'center',inCenter,'lower',inLower,'upper',inUpper, ...
             'full_network_coverage_verified',false,'actuation_authorized',false);

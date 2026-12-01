@@ -17,6 +17,8 @@ on:
       - 'experiments/matlab/AEFCTrustedMeasurementGateway.m'
       - 'experiments/matlab/aefc_trusted_measurement_gateway_block_selftest.m'
       - 'experiments/matlab/aefc_ieee39_partial_state_monitor_block_selftest.m'
+      - 'experiments/matlab/aefc_native_trusted_estimate_safe_execution.m'
+      - 'experiments/matlab/aefc_native_trusted_estimate_safe_execution_selftest.m'
       - 'experiments/matlab/AEFCIEEE39PartialStateMonitor.m'
       - 'experiments/matlab/aefc_ieee39_partial_state_monitor_block_selftest.m'
       - 'configs/ieee39_trusted_measurement_contract_v1.json'
@@ -36,7 +38,7 @@ jobs:
       - name: Run trusted measurement gateway protocol tests
         uses: matlab-actions/run-command@v3
         with:
-          command: addpath('experiments/matlab'); aefc_trusted_measurement_gateway_selftest; aefc_native_trusted_interval_state_estimator_selftest; aefc_ieee39_partial_state_envelope_selftest; aefc_trusted_measurement_gateway_block_selftest; aefc_ieee39_partial_state_monitor_block_selftest
+          command: addpath('experiments/matlab'); aefc_trusted_measurement_gateway_selftest; aefc_native_trusted_interval_state_estimator_selftest; aefc_ieee39_partial_state_envelope_selftest; aefc_trusted_measurement_gateway_block_selftest; aefc_ieee39_partial_state_monitor_block_selftest; aefc_native_trusted_estimate_safe_execution_selftest
       - name: Archive test sources
         if: always()
         uses: actions/upload-artifact@v4
@@ -55,6 +57,8 @@ jobs:
             experiments/matlab/aefc_trusted_measurement_gateway_block_selftest.m
             experiments/matlab/AEFCIEEE39PartialStateMonitor.m
             experiments/matlab/aefc_ieee39_partial_state_monitor_block_selftest.m
+            experiments/matlab/aefc_native_trusted_estimate_safe_execution.m
+            experiments/matlab/aefc_native_trusted_estimate_safe_execution_selftest.m
             configs/ieee39_trusted_measurement_contract_v1.json
           if-no-files-found: error
           retention-days: 90

@@ -1,8 +1,10 @@
 function aefc_ieee39_partial_state_monitor_block_selftest
 contract=jsondecode(fileread('configs/ieee39_trusted_measurement_contract_v1.json'));
+rawChannels=contract.channels;
+if iscell(rawChannels),channels=rawChannels(:);else,channels=num2cell(rawChannels(:));end
 n=36;ids=cell(n,1);v=zeros(n,1);lo=zeros(n,1);hi=zeros(n,1);
 for k=1:n
- ids{k}=char(contract.channels(k).channel_id);
+ ids{k}=char(channels{k}.channel_id);
  v(k)=k/10;lo(k)=v(k)-0.01;hi(k)=v(k)+0.01;
 end
 gwStatus=[1;1;1;1;1;1;1;n];
