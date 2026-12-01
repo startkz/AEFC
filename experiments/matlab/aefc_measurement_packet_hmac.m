@@ -1,10 +1,13 @@
 function tagHex = aefc_measurement_packet_hmac(packet,key)
 % HMAC-SHA256 over a canonical, channel-ID-sorted measurement packet.
 % The key is supplied by the caller; it must never be committed to source.
-required={'channel_id','source_id','value','timestamp_s','sequence','valid','calibration_id'};
+required={'contract_id','channel_id','source_id','value','timestamp_s','sequence','valid','calibration_id'};
 for k=1:numel(required)
     assert(isfield(packet,required{k}),'AEFC:HMACPacket','Missing packet field %s',required{k});
 end
+contractId=char(packet.contract_id);
+assert(~isempty(contractId) && ~contains(contractId,'|') && ~contains(contractId,sprintf('\\n')), ...
+    'AEFC:HMACContract','Invalid or delimiter-containing contract ID');
 ids=toCellText(packet.channel_id);src=toCellText(packet.source_id);cal=toCellText(packet.calibration_id);
 v=double(packet.value(:));t=double(packet.timestamp_s(:));q=double(packet.sequence(:));
 ok=logical(packet.valid(:));n=numel(ids);
@@ -20,8 +23,9 @@ end
 assert(numel(keyBytes)>=16,'AEFC:HMACKey','HMAC key must contain at least 128 bits');
 [sortedIds,order]=sort(ids);
 assert(numel(unique(sortedIds))==n,'AEFC:HMACDuplicateChannel','Duplicate channel IDs');
-parts=cell(n+1,1);
+parts=cell(n+2,1);
 parts{1}='AEFC-MEASUREMENT-PACKET-V1';
+parts{2}=['contract|' contractId];
 for j=1:n
     i=order(j);
     fields={ids{i},src{i},num2hex(v(i)),num2hex(t(i)),sprintf('%.0f',q(i)), ...
@@ -30,7 +34,7 @@ for j=1:n
         assert(~contains(fields{z},'|') && ~contains(fields{z},sprintf('\n')), ...
             'AEFC:HMACDelimiter','Packet text field contains a reserved delimiter');
     end
-    parts{j+1}=strjoin(fields,'|');
+    parts{j+2}=strjoin(fields,'|');
 end
 payload=uint8(unicode2native(strjoin(parts,sprintf('\n')),'UTF-8'));
 mac=javax.crypto.Mac.getInstance('HmacSHA256');

@@ -11,6 +11,7 @@ assert(d.status==1 && snap.valid && d.accepted_channel_count==3);
 assert(all(truth>=snap.lower-1e-12 & truth<=snap.upper+1e-12), ...
     'AEFC:GatewayTest','Synthetic true values must lie inside reported intervals');
 assert(~snap.full_network_coverage_verified && ~snap.actuation_authorized);
+assert(isequal(snap.unit,{'pu';'pu';'V'}) && strcmp(state1.contract_id,contract.contract_id));
 
 % Valid next sample updates the state atomically.
 p2=makePacket(contract,[1.0005;1.0210;100.5],[1.02;1.02;1.02],[2;2;2],true(3,1),key);
@@ -21,6 +22,12 @@ assert(d2.status==1 && snap2.valid && all(state2.initialized));
 bad=p2;bad.value(2)=bad.value(2)+0.01;
 [s,st,dd]=aefc_trusted_measurement_gateway(bad,state1,contract,1.02,key);
 assert(dd.status==-13 && ~s.valid && isequaln(st,state1));
+
+% A packet signed under another contract cannot be replayed against this contract.
+pOther=p2;pOther.contract_id='SYNTHETIC-OTHER';
+pOther.auth_tag=aefc_measurement_packet_hmac(pOther,key);
+[~,st,dd]=aefc_trusted_measurement_gateway(pOther,state1,contract,1.02,key);
+assert(dd.status==-12 && isequaln(st,state1));
 
 % Replay and stale/future samples are rejected without state mutation.
 [s,st,dd]=aefc_trusted_measurement_gateway(p2,state2,contract,1.02,key);
@@ -100,7 +107,8 @@ c=struct('contract_id','SYNTHETIC-SELFTEST-ONLY','channels',ch, ...
 end
 function p=makePacket(c,v,t,q,valid,key)
 n=numel(c.channels);
-p=struct();p.channel_id=cell(n,1);p.source_id=cell(n,1);p.calibration_id=cell(n,1);
+p=struct();p.contract_id=c.contract_id;
+p.channel_id=cell(n,1);p.source_id=cell(n,1);p.calibration_id=cell(n,1);
 for k=1:n
  p.channel_id{k}=c.channels(k).channel_id;
  p.source_id{k}=c.channels(k).source_id;
