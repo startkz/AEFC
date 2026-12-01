@@ -86,7 +86,8 @@ idx=0;records=cell(10,1);expectedTime=[];
 for g=1:10
  rec=struct('generator',generatorNames{g},'channel_count',3,'time_s',[], ...
   'elements',struct('role',{},'signal_label',{},'unit',{},'values',{}, ...
-  'measurement_source_block_path',{},'converter_block_path',{},'converter_output_port',{}));
+  'measurement_source_block_path',{},'converter_block_path',{},'converter_output_port',{}, ...
+   'simscape_unit_match_path',{},'simscape_unit_match_error',{}));
  for k=1:3
   raw=out.get(varNames{g,k});
   [data,t,tsUnit,err]=extractSignal(raw);
