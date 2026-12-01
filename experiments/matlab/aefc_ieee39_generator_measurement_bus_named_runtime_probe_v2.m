@@ -133,7 +133,7 @@ info=struct();
 info.model=model;info.release='MATLAB R2024b';info.stop_time_s=0.10;
 info.capture_type='individual source-line Timeseries taps at each Bus Creator input';
 info.runtime_samples=numel(fullTime);
-info.runtime_sample_period_s=median(diff(double(fullTime(:))));
+if numel(fullTime)>=2,info.runtime_sample_period_s=double(fullTime(2)-fullTime(1));else,info.runtime_sample_period_s=NaN;end
 info.full_generator_bus_dimension=size(fullValues,2);
 info.full_generator_bus_time_s=[fullTime(1),fullTime(end)];
 info.per_generator_channel_captures=records;
