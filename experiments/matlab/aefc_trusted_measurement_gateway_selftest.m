@@ -73,7 +73,7 @@ assert(dd.status==-20 && isequaln(st,state2));
 % HMAC implementation is deterministic and tag comparison accepts only exact tag.
 assert(aefc_verify_measurement_packet_hmac(p2,key));
 pTag=p2;
-if pTag.auth_tag(1)=='0',pTag.auth_tag(1)='1';else,pTag.auth_tag(1)='0';end
+pTag.value(1)=pTag.value(1)+0.01; % mutate signed content without recomputing its tag
 assert(~aefc_verify_measurement_packet_hmac(pTag,key));
 fprintf('TRUSTED MEASUREMENT GATEWAY SELFTEST PASS: nominal, HMAC tamper, replay, freshness, validity, source/calibration, range, rate, channel-map, and unverified-contract rejection.\n');
 end
