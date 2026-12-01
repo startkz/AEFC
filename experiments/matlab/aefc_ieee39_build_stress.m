@@ -49,9 +49,8 @@ ctrl=[nativeModel '/AEFC_NATIVE_CONTROLLER'];
 add_block('simulink/User-Defined Functions/MATLAB System',ctrl, ...
     'System','AEFCNativeController','SimulateUsing','Interpreted execution', ...
     'Position',[210 105 390 195]);
-% The current model still feeds raw four-speed taps. Do not claim they are
-% trusted or permit strict actuation until a verified gateway is connected.
-set_param(ctrl,'TrustedMeasurementInputConnected','false');
+% The current model still feeds raw four-speed taps. The controller's immutable
+% TrustedMeasurementInputConnected guard therefore remains false.
 try, set_param(nativeModel,'SimulationCommand','update'); catch, end
 ctrlPH=get_param(ctrl,'PortHandles');
 assert(numel(ctrlPH.Inport)==2 && numel(ctrlPH.Outport)==2,'AEFC:SystemPorts','Unprivileged controller requires two inputs and two outputs.');
