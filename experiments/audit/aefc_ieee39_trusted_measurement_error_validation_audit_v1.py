@@ -5,7 +5,11 @@ p=Path("results/ieee39_trusted_measurement_error_validation_v1/trusted_measureme
 d=json.loads(p.read_text(encoding="utf-8"))
 assert d["status"]=="PASS_SIMULATION_ONLY_GATEWAY_AND_DIRECT_MEASUREMENT_INTERVAL_COVERAGE"
 assert d["sensor_block_count"]==131
-assert d["scalar_channel_count"]==393
+assert d["scalar_channel_count"]==423
+assert d["generator_candidate_channel_count"]==30
+assert d["generator_source_unit_metadata_verified"] is True
+assert d["generator_semantic_unit_mapping_verified"] is True
+assert d["trusted_gateway_connected_channels"]==0
 assert d["sample_count"]>=2
 assert d["accepted_gateway_packet_count"]==d["sample_count"]
 assert d["direct_measurement_interval_coverage_count"]==d["scalar_channel_count"]*d["sample_count"]

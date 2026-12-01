@@ -13,11 +13,18 @@ assert(exist(inFile,'file')==2,'AEFC:ErrorValidationInput','Missing full-grid se
 S=load(inFile,'voltageRecords','currentRecords','voltageData','currentData');
 voltageRecords=S.voltageRecords;currentRecords=S.currentRecords;
 voltageData=S.voltageData;currentData=S.currentData;
+genMapPath=fullfile(repo,'results','ieee39_safety_mapping','native_ieee39_generator_measurement_bus_named_runtime_probe_v3.json');
+assert(exist(genMapPath,'file')==2,'AEFC:ErrorValidationGeneratorMap','Missing V3 generator channel map');
+genMap=jsondecode(fileread(genMapPath));
+assert(genMap.source_role_order_verified&&genMap.flattened_vector_order_verified&& ...
+ genMap.unit_metadata_complete&&genMap.scenario_code==1&&genMap.seed==80&&genMap.controller_method_code==8, ...
+ 'AEFC:ErrorValidationGeneratorMap','Generator channel order, units or common scenario/seed is not verified');
+assert(numel(genMap.channel_map)==30&&numel(genMap.per_generator_channel_captures)==10);
 assert(numel(voltageRecords)==41&&numel(currentRecords)==90, ...
  'AEFC:ErrorValidationSensorCount','Expected 41 voltage and 90 current sensor records');
 t=double(voltageData{1}.time_s(:));nt=numel(t);
 assert(nt>=2&&all(diff(t)>0),'AEFC:ErrorValidationTime','Need at least two strictly increasing sensor samples');
-n=3*(numel(voltageData)+numel(currentData));
+n=30+3*(numel(voltageData)+numel(currentData));
 Y=zeros(nt,n);channelId=cell(n,1);sourceId=cell(n,1);calibrationId=cell(n,1);units=cell(n,1);
 errorBound=zeros(n,1);plausLo=zeros(n,1);plausHi=zeros(n,1);maxRate=zeros(n,1);maxAge=zeros(n,1);
 col=0;dtMin=min(diff(t));dtMax=max(diff(t));
@@ -48,6 +55,30 @@ for i=1:numel(currentData)
   channelId{col}=sprintf('branch.%s.%s.i.phase%d',comp,port,ph);
   sourceId{col}=currentRecords(i).sensor_block;
   calibrationId{col}=sprintf('SIMONLY-I-%03d',i);units{col}='A';
+  errorBound(col)=max(1e-9,1e-3*max(abs(v)));
+  plausLo(col)=min(v)-5*errorBound(col);plausHi(col)=max(v)+5*errorBound(col);
+  dv=abs(diff(v)./diff(t));
+  if isempty(dv),maxRate(col)=1e-6;else,maxRate(col)=1.5*max(dv)+4*errorBound(col)/dtMin+1e-9;end
+  maxAge(col)=2*dtMax+1e-9;
+ end
+end
+% Add all 30 mapped generator candidates. The V3 probe uses the same fault
+% scenario, seed and strict supervisor baseline as the sensorized pilot.
+semanticUnit=struct('rotor_speed','pu','terminal_voltage','pu','rotor_electrical_angle','rad');
+for g=1:numel(genMap.per_generator_channel_captures)
+ rec=genMap.per_generator_channel_captures(g);
+ tg=double(rec.time_s(:));
+ assert(min(t)>=min(tg)-1e-12&&max(t)<=max(tg)+1e-12, ...
+  'AEFC:ErrorValidationGeneratorTime','Generator probe does not cover sensor pilot time window');
+ for k=1:numel(rec.elements)
+  e=rec.elements(k);col=col+1;
+  v=interp1(tg,double(e.values(:)),t,'linear');
+  Y(:,col)=v(:);
+  genSafe=regexprep(char(rec.generator),'[^A-Za-z0-9]','_');
+  channelId{col}=sprintf('generator.%s.%s',genSafe,char(e.role));
+  sourceId{col}=char(e.measurement_source_block_path);
+  calibrationId{col}=sprintf('SIMONLY-G-%02d-%s',g,char(e.role));
+  units{col}=semanticUnit.(char(e.role));
   errorBound(col)=max(1e-9,1e-3*max(abs(v)));
   plausLo(col)=min(v)-5*errorBound(col);plausHi(col)=max(v)+5*errorBound(col);
   dv=abs(diff(v)./diff(t));
@@ -127,12 +158,17 @@ report=struct();
 report.experiment_id='IEEE39-TRUSTED-MEASUREMENT-ERROR-VALIDATION-V1';
 report.evidence_mode='SIMULATION_ONLY_SYNTHETIC_BOUNDED_ERROR_AND_HMAC_TEST';
 report.status='PASS_SIMULATION_ONLY_GATEWAY_AND_DIRECT_MEASUREMENT_INTERVAL_COVERAGE';
-report.sensor_block_count=131;report.scalar_channel_count=n;report.sample_count=nt;
+report.sensor_block_count=131;report.generator_candidate_channel_count=30;
+report.generator_channels_connected_to_native_controller=4;
+report.trusted_gateway_connected_channels=0;
+report.scalar_channel_count=n;report.sample_count=nt;
 report.accepted_gateway_packet_count=accepted;report.direct_measurement_interval_coverage_count=covered;
 report.direct_measurement_interval_coverage_rate=covered/total;
 report.synthetic_error_bound_relative=1e-3;report.max_injected_error_to_bound_ratio=maxRatio;
 report.minimum_interval_margin=minMargin;
-report.channel_units={'V','A'};
+report.channel_units={'V','A','pu','rad'};
+report.generator_source_unit_metadata_verified=true;
+report.generator_semantic_unit_mapping_verified=true;
 report.full_network_coverage_verified=false;
 report.full_state_dynamics_verified=false;
 report.full_state_estimate_emitted=false;
@@ -151,7 +187,7 @@ report.deployment_evidence=struct('physical_sensor_calibration_verified',false, 
  'field_key_provisioning_verified',false,'field_time_sync_verified',false, ...
  'full_state_dynamics_verified',false,'full_network_safety_certified',false);
 report.actuation_authorized=false;
-report.interpretation=['The 41 three-phase bus-voltage and 90 three-phase branch-current outputs are wrapped in a simulation-only contract with a known injected 0.1% relative error envelope. HMAC, replay, freshness and plausibility checks are exercised on the actual IEEE39 sensor traces. The gateway accepts the bounded packets and the direct measured-value intervals cover the native sensor outputs. The state estimator then fails closed because full-state dynamics/DAE mapping is not verified. No field calibration, full-state estimate, full-network safety certificate or actuation authority is claimed.'];
+report.interpretation=['The 30 mapped generator candidates (10 speeds, 10 terminal voltages, 10 rotor angles), 41 three-phase bus-voltage and 90 three-phase branch-current outputs are wrapped in a simulation-only contract with a known injected 0.1% relative error envelope. HMAC, replay, freshness and plausibility checks are exercised on the actual IEEE39 sensor traces. The gateway accepts the bounded packets and the direct measured-value intervals cover the native sensor outputs. The state estimator then fails closed because full-state dynamics/DAE mapping is not verified. No field calibration, full-state estimate, full-network safety certificate or actuation authority is claimed.'];
 writeJson(fullfile(outDir,'trusted_measurement_error_validation_v1.json'),report);
 fprintf('IEEE39 synthetic trusted measurement validation: %d channels x %d samples; interval coverage %.6f; HMAC=%d; replay=%d; estimator fail-closed=%d.\\n', ...
  n,nt,report.direct_measurement_interval_coverage_rate,tamperDiag.status,replayDiag.status,estimatorStatus);
