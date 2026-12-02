@@ -207,8 +207,11 @@ try
     info.analysis_global_fixed_step=safeget(model,'FixedStep');
     info.analysis_simscape_log_type_after=safeget(model,'SimscapeLogType');
     info.analysis_signal_logging_after=safeget(model,'SignalLogging');
-    linOpts=linearizeOptions('BlockReduction','off','IgnoreDiscreteStates','off');
-    info.linearization_block_reduction='off';
+    % MATLAB R2024b requires block reduction to be enabled when BlockSub
+    % substitutions are supplied to linearize. Keep discrete states enabled;
+    % the downstream coordinate audit will reject any incomplete state map.
+    linOpts=linearizeOptions('BlockReduction','on','IgnoreDiscreteStates','off');
+    info.linearization_block_reduction='on';
     info.linearization_ignore_discrete_states='off';
 
     % The standard block-by-block perturbation can cross the real-domain
