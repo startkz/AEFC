@@ -210,10 +210,40 @@ try
     linOpts=linearizeOptions('BlockReduction','off','IgnoreDiscreteStates','off');
     info.linearization_block_reduction='off';
     info.linearization_ignore_discrete_states='off';
-    [sys,linop,linfo]=linearize(model,io,0.10,linOpts);
+
+    % The standard block-by-block perturbation can cross the real-domain
+    % boundary of sqrt(u) when its operating-point input is close to zero.
+    % Use the exact derivative 1/(2*sqrt(u)) for each native Sqrt block.
+    sqrtBlocks=find_system(model,'LookUnderMasks','all','FollowLinks','on','Name','Sqrt');
+    sqrtBlocks=sqrtBlocks(:);
+    assert(~isempty(sqrtBlocks),'AEFC:NoSqrtBlocksFound', ...
+        'Expected native AVR Sqrt blocks were not found.');
+    sqrtDiagPath=fullfile(outDir,'sqrt_block_linearization_diagnostics_v1.jsonl');
+    if exist(sqrtDiagPath,'file')==2,delete(sqrtDiagPath);end
+    blocksub=repmat(struct('Name','','Value',struct('Specification','','Type','')), ...
+        numel(sqrtBlocks),1);
+    for k=1:numel(sqrtBlocks)
+        blocksub(k).Name=char(sqrtBlocks{k});
+        blocksub(k).Value=struct( ...
+            'Specification','aefc_ieee39_sqrt_linearization_v1', ...
+            'Type','Function');
+    end
+    info.sqrt_block_substitution_count=numel(blocksub);
+    info.sqrt_block_substitution_paths=cellstr(sqrtBlocks);
+    info.sqrt_block_linearization='exact derivative d(sqrt(u))/du = 1/(2*sqrt(u)); nonpositive operating-point inputs are logged and rejected';
+    [sys,linop,linfo]=linearize(model,io,0.10,[],blocksub,linOpts);
+    sqrtDiagnostics=readJsonLines(sqrtDiagPath);
+    info.sqrt_block_linearization_diagnostics=sqrtDiagnostics;
+    info.sqrt_block_linearization_count=numel(sqrtDiagnostics);
+    info.sqrt_block_operating_points_all_positive= ...
+        numel(sqrtDiagnostics)==numel(sqrtBlocks) && ...
+        all(arrayfun(@(q)q.input_all_finite && q.input_all_positive,sqrtDiagnostics));
+    assert(info.sqrt_block_operating_points_all_positive, ...
+        'AEFC:NonPositiveSqrtOperatingPoint', ...
+        'At least one AVR Sqrt block has a nonpositive or nonfinite operating-point input; its diagnostic-only placeholder gain is not accepted.');
     [A,B,C,D]=ssdata(sys);
     info.linearization_success=true;
-    info.linearization_method='linearize at 0.10-s operating-point snapshot; local solver disabled in-memory';
+    info.linearization_method='linearize at 0.10-s operating-point snapshot with exact AVR Sqrt block Jacobians; local solver disabled in-memory';
     info.state_dimension=size(A,1);
     info.input_dimension=size(B,2);
     info.output_dimension=size(C,1);
@@ -360,6 +390,14 @@ try
     info.linearization_mat_file=strrep(matPath,[repo filesep],'');
     writejson(fullfile(outDir,'sensorized_full_output_state_mapping_v1.json'),info);
 catch ME
+    if exist('sqrtDiagPath','var') && exist(sqrtDiagPath,'file')==2
+        try
+            sqrtDiagnostics=readJsonLines(sqrtDiagPath);
+            info.sqrt_block_linearization_diagnostics=sqrtDiagnostics;
+            info.sqrt_block_linearization_count=numel(sqrtDiagnostics);
+        catch
+        end
+    end
     info.status='SENSORIZED_LINEARIZATION_PROBE_FAILED';
     info.error_id=ME.identifier;
     info.error_message=ME.message;
@@ -549,6 +587,20 @@ end
 
 function v=getfielddef(s,n,d)
 if isfield(s,n),v=s.(n);else,v=d;end
+end
+
+function records=readJsonLines(path)
+records=struct('block',{},'input_values_text',{},'input_all_finite',{}, ...
+    'input_all_positive',{},'input_min',{},'gain_text',{});
+if exist(path,'file')~=2,return;end
+raw=strtrim(fileread(path));
+if isempty(raw),return;end
+rows=regexp(raw,'\r?\n','split');
+for k=1:numel(rows)
+    if isempty(strtrim(rows{k})),continue;end
+    q=jsondecode(rows{k});
+    records(end+1)=q; %#ok<AGROW>
+end
 end
 
 function writejson(path,obj)
