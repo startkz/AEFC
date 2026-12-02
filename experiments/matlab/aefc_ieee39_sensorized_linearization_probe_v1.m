@@ -521,6 +521,142 @@ fid=fopen(path,'w');assert(fid>0,'AEFC:SensorizedLinIO','Cannot write %s',path);
 c=onCleanup(@()fclose(fid)); %#ok<NASGU>
 fwrite(fid,jsonencode(obj,'PrettyPrint',true),'char');fwrite(fid,sprintf('\n'),'char');
 end
+
+function [idx,component,basis]=matchOperatingPointState(records,path,name)
+idx=0;component=0;basis='UNMAPPED';
+if isempty(records),return;end
+p=relativeBlockPath(path);base=name;parsed=0;
+tok=regexp(name,'^(.+)[(]([0-9]+)[)]
+samePathIdx=[];exactIdx=[];
+for k=1:numel(records)
+    rp=relativeBlockPath(records(k).Block);
+    samePath=~isempty(p)&&strcmp(rp,p);
+    sameName=strcmp(records(k).StateName,name)||strcmp(records(k).StateName,base);
+    if samePath,samePathIdx(end+1)=k;end %#ok<AGROW>
+    if (samePath&&sameName) || (isempty(p)&&sameName)
+        exactIdx(end+1)=k; %#ok<AGROW>
+    end
+end
+if numel(exactIdx)==1
+    idx=exactIdx(1);basis='BLOCK_PATH_AND_STATE_NAME';
+elseif numel(exactIdx)>1
+    return;
+elseif numel(samePathIdx)==1
+    idx=samePathIdx(1);basis='UNIQUE_BLOCK_PATH';
+else
+    nameIdx=[];
+    for k=1:numel(records)
+        if strcmp(records(k).StateName,name)||strcmp(records(k).StateName,base)
+            nameIdx(end+1)=k; %#ok<AGROW>
+        end
+    end
+    if numel(nameIdx)==1
+        idx=nameIdx(1);basis='UNIQUE_STATE_NAME';
+    else
+        return;
+    end
+end
+if idx>0
+    if parsed>0,component=parsed;
+    elseif records(idx).ValueDimension==1,component=1;end
+end
+end
+
+function [ok,err]=compareOperatingPointComponent(op,component,xout)
+ok=false;err=-1;
+if component<1||isempty(op.Value)||isempty(xout.final_values),return;end
+if numel(op.Value)==1
+    a=op.Value(1);
+elseif component<=numel(op.Value)
+    a=op.Value(component);
+else
+    return;
+end
+if component<=numel(xout.final_values)
+    b=xout.final_values(component);
+    err=abs(a-b)/max([abs(a),abs(b),1e-12]);
+    ok=isfinite(err)&&err<=1e-5;
+end
+end
+
+function records=datasetStateRecords(ds,model)
+records=struct('name',{},'blockpath',{},'relative_path',{}, ...
+    'n_samples',{},'n_signal_components',{},'final_values',{});
+for k=1:ds.numElements
+    el=ds.getElement(k);nm='';bp='';t=[];v=[];
+    try,nm=char(el.Name);catch,end
+    try,bp=char(el.BlockPath.getBlock(1));catch,end
+    try,t=double(el.Values.Time(:));v=el.Values.Data;catch,end
+    nSamples=numel(t);nComp=0;final=[];
+    if isnumeric(v)&&nSamples>0&&size(v,1)==nSamples
+        vv=reshape(v,nSamples,[]);nComp=size(vv,2);final=double(vv(end,:));
+    end
+    records(end+1)=struct('name',nm,'blockpath',bp, ...
+        'relative_path',relativeBlockPath(bp),'n_samples',nSamples, ...
+        'n_signal_components',nComp,'final_values',final); %#ok<AGROW>
+end
+end
+
+function idx=matchDatasetPath(records,path)
+idx=[];p=relativeBlockPath(path);if isempty(p),return;end
+for k=1:numel(records)
+    if strcmp(records(k).relative_path,p),idx(end+1)=k;end %#ok<AGROW>
+end
+end
+
+function p=relativeBlockPath(p)
+p=char(p);if isempty(p),return;end
+parts=strsplit(p,'/');if numel(parts)>1,p=strjoin(parts(2:end),'/');end
+end
+
+function c=cellVector(v,n)
+if isempty(v),c=repmat({''},n,1);
+elseif ischar(v),c={v};
+elseif isstring(v),c=cellstr(v(:));
+elseif iscell(v),c=cellfun(@char,v(:),'UniformOutput',false);
+else,c=repmat({''},n,1);end
+if numel(c)<n,c(end+1:n)={''};elseif numel(c)>n,c=c(1:n);end
+end
+
+function variable=busPortCurrentVariable(label)
+switch char(label)
+ case 'LConn1',variable='I1';
+ case 'RConn1',variable='I2';
+ case 'LConn2',variable='I3';
+ case 'RConn2',variable='I4';
+ otherwise,error('AEFC:SensorizedLinBusPortVariable','Unsupported busbar port %s',char(label));
+end
+end
+
+function v=doubleOrSentinel(x)
+v=-1;try,if ~isempty(x),v=double(x);v=v(1);end;catch,end
+end
+
+function v=safeget(b,p)
+try,v=get_param(b,p);if isstring(v),v=char(v);end;catch,v='';end
+end
+
+function v=getany(s,n)
+v=[];try,if isstruct(s)&&isfield(s,n),v=s.(n);elseif isobject(s)&&isprop(s,n),v=s.(n);end;catch,end
+end
+
+function c=safechar(x)
+c='';try,if ischar(x),c=x;elseif isstring(x),c=char(x);else,c=char(x);end;catch,end
+end
+
+function s=ternary(c,a,b)
+if c,s=a;else,s=b;end
+end
+
+function v=getfielddef(s,n,d)
+if isfield(s,n),v=s.(n);else,v=d;end
+end
+
+function writejson(path,obj)
+fid=fopen(path,'w');assert(fid>0,'AEFC:SensorizedLinIO','Cannot write %s',path);
+c=onCleanup(@()fclose(fid)); %#ok<NASGU>
+fwrite(fid,jsonencode(obj,'PrettyPrint',true),'char');fwrite(fid,sprintf('\n'),'char');
+end
 ,'tokens','once');
 if ~isempty(tok),base=tok{1};parsed=str2double(tok{2});end
 samePathIdx=[];exactIdx=[];
