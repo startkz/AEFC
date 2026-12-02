@@ -389,7 +389,7 @@ function [idx,component,basis]=matchOperatingPointState(records,path,name)
 idx=0;component=0;basis='UNMAPPED';
 if isempty(records),return;end
 p=relativeBlockPath(path);base=name;parsed=0;
-tok=regexp(name,'^(.+)[(]([0-9]+)[)]$','tokens','once');$','tokens','once');
+tok=regexp(name,'^(.+)[(]([0-9]+)[)]$','tokens','once');
 if ~isempty(tok),base=tok{1};parsed=str2double(tok{2});end
 samePathIdx=[];exactIdx=[];
 for k=1:numel(records)
