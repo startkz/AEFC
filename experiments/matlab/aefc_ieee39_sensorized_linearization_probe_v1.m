@@ -229,7 +229,7 @@ try
             'Type','Function');
     end
     info.sqrt_block_substitution_count=numel(blocksub);
-    info.sqrt_block_substitution_paths=cellstr(sqrtBlocks);
+    info.sqrt_block_substitution_paths=sqrtBlocks;
     info.sqrt_block_linearization='exact derivative d(sqrt(u))/du = 1/(2*sqrt(u)); nonpositive operating-point inputs are logged and rejected';
     [sys,linop,linfo]=linearize(model,io,0.10,[],blocksub,linOpts);
     sqrtDiagnostics=readJsonLines(sqrtDiagPath);
@@ -237,7 +237,7 @@ try
     info.sqrt_block_linearization_count=numel(sqrtDiagnostics);
     info.sqrt_block_operating_points_all_positive= ...
         numel(sqrtDiagnostics)==numel(sqrtBlocks) && ...
-        all(arrayfun(@(q)q.input_all_finite && q.input_all_positive,sqrtDiagnostics));
+        all(arrayfun(@(q)q.input_all_finite && q.input_all_positive && q.jacobian_valid,sqrtDiagnostics));
     assert(info.sqrt_block_operating_points_all_positive, ...
         'AEFC:NonPositiveSqrtOperatingPoint', ...
         'At least one AVR Sqrt block has a nonpositive or nonfinite operating-point input; its diagnostic-only placeholder gain is not accepted.');
@@ -591,7 +591,7 @@ end
 
 function records=readJsonLines(path)
 records=struct('block',{},'input_values_text',{},'input_all_finite',{}, ...
-    'input_all_positive',{},'input_min',{},'gain_text',{});
+    'input_all_positive',{},'jacobian_valid',{},'input_min',{},'gain_text',{});
 if exist(path,'file')~=2,return;end
 raw=strtrim(fileread(path));
 if isempty(raw),return;end
