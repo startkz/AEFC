@@ -2,14 +2,17 @@ name: TDSC-R1 IEEE39 native state-coordinate mapping and Simscape physical-varia
 on:
   workflow_dispatch:
   push:
-    branches: [experiment/tdsc-r1-ieee39-stress-recovery-20261125]
+    branches: [experiment/tdsc-r1-ieee39-state-mapping-20261202]
     paths:
       - '.github/workflows/tdsc-r1-ieee39-state-mapping-v1.yml'
       - 'experiments/matlab/aefc_ieee39_state_mapping_probe_v1.m'
+      - 'experiments/matlab/aefc_ieee39_sensorized_linearization_probe_v1.m'
+      - 'experiments/matlab/aefc_ieee39_full_grid_sensor_insertion_pilot_v1.m'
       - 'experiments/matlab/aefc_ieee39_offline_fullstate_inventory.m'
       - 'analysis/audit_ieee39_state_mapping_v1.py'
 permissions:
   contents: read
+  actions: read
 jobs:
   native_state_coordinate_mapping:
     runs-on: ubuntu-latest
@@ -19,6 +22,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Retrieve the topology-grounded full-grid sensor insertion plan
+        uses: actions/download-artifact@v4
+        with:
+          name: TDSC-R1-IEEE39-full-grid-sensor-insertion-plan-v1
+          run-id: 45955400747
+          github-token: ${{ github.token }}
+          path: artifacts/full_grid_sensor_plan
+      - name: Verify the sensor insertion plan
+        shell: bash
+        run: test -s artifacts/full_grid_sensor_plan/results/ieee39_safety_mapping/full_grid_sensor_insertion_plan_v1.json
       - uses: matlab-actions/setup-matlab@v3
         with:
           release: R2024b
@@ -27,7 +40,7 @@ jobs:
       - name: Capture original native Simulink states and map linearized coordinates at a valid simulation snapshot
         uses: matlab-actions/run-command@v3
         with:
-          command: addpath('matlab_r2024b'); addpath('experiments/matlab'); aefc_ieee39_bootstrap; aefc_ieee39_offline_fullstate_inventory; aefc_ieee39_state_mapping_probe_v1
+          command: addpath('matlab_r2024b'); addpath('experiments/matlab'); aefc_ieee39_bootstrap; aefc_ieee39_offline_fullstate_inventory; aefc_ieee39_full_grid_sensor_insertion_pilot_v1(true)
       - name: Enumerate native Simscape physical-variable paths for the IEEE39 DAE network
         uses: matlab-actions/run-command@v3
         with:
@@ -45,10 +58,13 @@ jobs:
           path: |
             results/ieee39_state_mapping_v1/
             results/ieee39_fullstate_p0/
+            results/ieee39_full_grid_sensor_insertion_v1/
             results/ieee39_safety_mapping/native_simscape_full_series_registry_v3.json
             results/ieee39_safety_mapping/full_series_registry_audit_v3.json
             results/ieee39_r2024b/unprivileged_model_build.json
             experiments/matlab/aefc_ieee39_state_mapping_probe_v1.m
+            experiments/matlab/aefc_ieee39_sensorized_linearization_probe_v1.m
+            experiments/matlab/aefc_ieee39_full_grid_sensor_insertion_pilot_v1.m
             experiments/matlab/aefc_ieee39_offline_fullstate_inventory.m
             analysis/audit_ieee39_state_mapping_v1.py
           if-no-files-found: warn

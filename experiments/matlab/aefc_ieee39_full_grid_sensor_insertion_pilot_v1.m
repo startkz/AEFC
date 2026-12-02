@@ -1,4 +1,5 @@
-function aefc_ieee39_full_grid_sensor_insertion_pilot_v1
+function aefc_ieee39_full_grid_sensor_insertion_pilot_v1(runStateMapping)
+if nargin<1,runStateMapping=false;end
 % Simulation-only full-grid sensor insertion preflight.
 % Inserts 41 bus-voltage sensors and 90 safe-to-insert branch-terminal current sensors; two multi-component split-bus terminals remain deferred.
 % using the topology-grounded plan. It compares sensorized and baseline
@@ -205,6 +206,10 @@ set_param(model,'SimscapeLogType','all','SimscapeLogName','AEFC_FG_SENSOR_SIMLOG
 try,set_param(model,'SimulationCommand','update');catch,end
 sensorIn=Simulink.SimulationInput(model);
 sensorIn=sensorIn.setModelParameter('StopTime','0.10','ReturnWorkspaceOutputs','on');
+if runStateMapping
+ sensorIn=sensorIn.setModelParameter('SaveState','on', ...
+  'StateSaveName','AEFC_FG_SENSOR_XOUT','SaveFormat','Dataset');
+end
 sensorOut=sim(sensorIn);
 sensorLog=getLogNode(sensorOut,'AEFC_FG_SENSOR_SIMLOG',model);
 sensorRows=collectGridSimscapeRows(sensorLog);
@@ -341,6 +346,10 @@ save(fullfile(outDir,'full_grid_sensor_insertion_results.mat'), ...
  'baseSpeed','sensorSpeed','busTrajectoryDiffs','speedTrajectoryDiff', ...
  'branchCurrentTrajectoryRelativeDiffs','maxBranchCurrentTrajectoryRelativeDiff', ...
  'branchCurrentTrajectoryMatchCount','voltageMatchRows','currentMatchRows','-v7.3');
+if runStateMapping
+ aefc_ieee39_sensorized_linearization_probe_v1(model,voltageRecords, ...
+  currentRecords,currentMatchRows,sensorOut);
+end
 isComposite=[currentRecords.composite];
 directRows=currentMatchRows(~isComposite);
 compositeRows=currentMatchRows(isComposite);
