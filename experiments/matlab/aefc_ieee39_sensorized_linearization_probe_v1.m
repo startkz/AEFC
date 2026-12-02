@@ -73,35 +73,33 @@ try
             sumName,numel(sumCandidates));
         sumPath=char(sumCandidates{1});
         ph=get_param(sumPath,'PortHandles');
-        assert(isfield(ph,'Inport')&&numel(ph.Inport)>=2, ...
+        assert(isfield(ph,'Inport')&&numel(ph.Inport)>=3, ...
             'AEFC:SensorizedLinInputPort', ...
-            'Native injection block %s does not expose shield input port 2.',sumPath);
+            'Native injection block %s does not expose reference, shield and attack input ports.',sumPath);
         inputPointBlocks{k}=sumPath;
     end
-    % A linearization input point is attached to a block output port.
-    % The +++ injection sum makes a unit perturbation at its output exactly
-    % equivalent to an additive shield correction at input port 2, while
-    % avoiding unsupported I/O points on Goto/From routing blocks.
+    % Place each independent linearization input directly at the native
+    % shield-correction input (port 2) of its +++ injection Sum block.
+    % Port 1 is the original reference and port 3 is the attack contribution.
     for k=1:4
         sumInputs=safeget(inputPointBlocks{k},'Inputs');
         assert(strcmp(sumInputs,'+++'),'AEFC:SensorizedLinInputPolarity', ...
             'Native injection sum %s is not an all-positive three-input sum.', ...
             inputPointBlocks{k});
         sumPorts=get_param(inputPointBlocks{k},'PortHandles');
-        assert(isfield(sumPorts,'Outport')&&numel(sumPorts.Outport)==1, ...
-            'AEFC:SensorizedLinInputOutputPort', ...
-            'Native injection sum %s must expose exactly one output port.', ...
+        assert(isfield(sumPorts,'Inport')&&numel(sumPorts.Inport)>=3, ...
+            'AEFC:SensorizedLinInputPort','Native injection sum %s lacks input port 2.', ...
             inputPointBlocks{k});
     end
-    io=repmat(linio(inputPointBlocks{1},1,'input'),4,1);
+    io=repmat(linio(inputPointBlocks{1},2,'input'),4,1);
     for k=2:4
-        io(k)=linio(inputPointBlocks{k},1,'input');
+        io(k)=linio(inputPointBlocks{k},2,'input');
     end
     info.input_point_block_paths=inputPointBlocks;
-    info.input_point_port_numbers=ones(4,1);
+    info.input_point_port_numbers=2*ones(4,1);
     info.shield_correction_sum_input_port_numbers=2*ones(4,1);
     info.input_point_semantics= ...
-        'Additive perturbation at each +++ native injection-sum output; equivalent to shield correction at sum input port 2.';
+        'Independent additive perturbation at native +++ Sum input port 2 (shield correction); port 1 is reference and port 3 is attack.';
     outputMap=repmat(struct('output_point_index',0,'output_scalar_start',0, ...
         'output_scalar_end',0,'sensor_id',0,'sensor_type','','variable_name','', ...
         'unit','','bus_section','','logical_bus','','component','', ...
@@ -235,6 +233,8 @@ try
     end
     info.sqrt_block_substitution_count=numel(blocksub);
     info.sqrt_block_substitution_paths=sqrtBlocks;
+    info.sqrt_block_input_topology=traceSqrtInputTopology(sqrtBlocks);
+    info.sqrt_block_input_topology_count=numel(sqrtBlocks);
     info.sqrt_block_linearization='exact derivative d(sqrt(u))/du = 1/(2*sqrt(u)); nonpositive operating-point inputs are logged and rejected';
     [sys,linop,linfo]=linearize(model,io,0.10,blocksub,linOpts);
     sqrtDiagnostics=readJsonLines(sqrtDiagPath);
@@ -594,9 +594,69 @@ function v=getfielddef(s,n,d)
 if isfield(s,n),v=s.(n);else,v=d;end
 end
 
+function rows=traceSqrtInputTopology(blocks)
+rows=cell(numel(blocks),1);
+for k=1:numel(blocks)
+    block=char(blocks{k});
+    ph=get_param(block,'PortHandles');
+    inputs=cell(numel(ph.Inport),1);
+    for p=1:numel(ph.Inport)
+        inputs{p}=traceSignalSource(ph.Inport(p),2);
+    end
+    rows{k}=struct('block',block, ...
+        'block_type',safeget(block,'BlockType'), ...
+        'mask_type',safeget(block,'MaskType'), ...
+        'reference_block',safeget(block,'ReferenceBlock'), ...
+        'operator',safeget(block,'Operator'), ...
+        'function',safeget(block,'Function'), ...
+        'output_signal_type',safeget(block,'OutputSignalType'), ...
+        'input_count',numel(ph.Inport),'input_sources',{inputs});
+end
+end
+
+function node=traceSignalSource(portHandle,depth)
+node=struct('connected',false,'line_name','','source_block','', ...
+    'source_block_type','','source_block_name','','source_mask_type','', ...
+    'source_reference_block','','source_operator','','source_function','', ...
+    'source_gain','','source_value','','source_inputs','','source_goto_tag','', ...
+    'upstream_inputs',{{}},'error_identifier','','error_message','');
+try
+    line=get_param(portHandle,'Line');
+    if isempty(line)||all(line==-1),return;end
+    node.line_name=safeget(line,'Name');
+    src=get_param(line,'SrcBlockHandle');
+    if isempty(src)||all(src==-1),return;end
+    src=src(1);srcPath=getfullname(src);
+    node.connected=true;
+    node.source_block=srcPath;
+    node.source_block_type=safeget(srcPath,'BlockType');
+    node.source_block_name=safeget(srcPath,'Name');
+    node.source_mask_type=safeget(srcPath,'MaskType');
+    node.source_reference_block=safeget(srcPath,'ReferenceBlock');
+    node.source_operator=safeget(srcPath,'Operator');
+    node.source_function=safeget(srcPath,'Function');
+    node.source_gain=safeget(srcPath,'Gain');
+    node.source_value=safeget(srcPath,'Value');
+    node.source_inputs=safeget(srcPath,'Inputs');
+    node.source_goto_tag=safeget(srcPath,'GotoTag');
+    if depth>0
+        srcPorts=get_param(srcPath,'PortHandles');
+        if isfield(srcPorts,'Inport')&&~isempty(srcPorts.Inport)
+            children=cell(numel(srcPorts.Inport),1);
+            for q=1:numel(srcPorts.Inport)
+                children{q}=traceSignalSource(srcPorts.Inport(q),depth-1);
+            end
+            node.upstream_inputs=children;
+        end
+    end
+catch ME
+    node.error_identifier=ME.identifier;
+    node.error_message=ME.message;
+end
+end
+
 function records=readJsonLines(path)
-records=struct('block',{},'input_values_text',{},'input_all_finite',{}, ...
-    'input_all_positive',{},'jacobian_valid',{},'input_min',{},'gain_text',{});
+records=struct([]);
 if exist(path,'file')~=2,return;end
 raw=strtrim(fileread(path));
 if isempty(raw),return;end
@@ -604,7 +664,7 @@ rows=regexp(raw,'\r?\n','split');
 for k=1:numel(rows)
     if isempty(strtrim(rows{k})),continue;end
     q=jsondecode(rows{k});
-    records(end+1)=q; %#ok<AGROW>
+    if isempty(records),records=q;else,records(end+1)=q;end %#ok<AGROW>
 end
 end
 
