@@ -231,7 +231,7 @@ try
     info.sqrt_block_substitution_count=numel(blocksub);
     info.sqrt_block_substitution_paths=sqrtBlocks;
     info.sqrt_block_linearization='exact derivative d(sqrt(u))/du = 1/(2*sqrt(u)); nonpositive operating-point inputs are logged and rejected';
-    [sys,linop,linfo]=linearize(model,io,0.10,[],blocksub,linOpts);
+    [sys,linop,linfo]=linearize(model,io,0.10,blocksub,linOpts);
     sqrtDiagnostics=readJsonLines(sqrtDiagPath);
     info.sqrt_block_linearization_diagnostics=sqrtDiagnostics;
     info.sqrt_block_linearization_count=numel(sqrtDiagnostics);
