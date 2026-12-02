@@ -1,0 +1,55 @@
+name: TDSC-R1 IEEE39 native state-coordinate mapping and Simscape physical-variable registry v1
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/tdsc-r1-ieee39-stress-recovery-20261125]
+    paths:
+      - '.github/workflows/tdsc-r1-ieee39-state-mapping-v1.yml'
+      - 'experiments/matlab/aefc_ieee39_state_mapping_probe_v1.m'
+      - 'experiments/matlab/aefc_ieee39_offline_fullstate_inventory.m'
+      - 'analysis/audit_ieee39_state_mapping_v1.py'
+permissions:
+  contents: read
+jobs:
+  native_state_coordinate_mapping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2024b
+          products: Simulink Simscape Simscape_Electrical Simulink_Control_Design
+          cache: true
+      - name: Capture original native Simulink states and map linearized coordinates at a valid simulation snapshot
+        uses: matlab-actions/run-command@v3
+        with:
+          command: addpath('matlab_r2024b'); addpath('experiments/matlab'); aefc_ieee39_bootstrap; aefc_ieee39_offline_fullstate_inventory; aefc_ieee39_state_mapping_probe_v1
+      - name: Enumerate native Simscape physical-variable paths for the IEEE39 DAE network
+        uses: matlab-actions/run-command@v3
+        with:
+          command: addpath('matlab_r2024b'); addpath('experiments/matlab'); aefc_ieee39_simscape_full_series_registry_v3
+      - name: Audit coordinate-to-block map, native solver-mode equivalence and algebraic physical-variable registry
+        shell: bash
+        run: |
+          set -euo pipefail
+          python analysis/audit_ieee39_state_mapping_v1.py | tee results/ieee39_state_mapping_v1/state_mapping_audit_console.json
+      - name: Archive state-coordinate maps, native xout datasets, Simscape series paths and failure diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TDSC-R1-IEEE39-state-mapping-v1-${{ github.sha }}
+          path: |
+            results/ieee39_state_mapping_v1/
+            results/ieee39_fullstate_p0/
+            results/ieee39_safety_mapping/native_simscape_full_series_registry_v3.json
+            results/ieee39_safety_mapping/full_series_registry_audit_v3.json
+            results/ieee39_r2024b/unprivileged_model_build.json
+            experiments/matlab/aefc_ieee39_state_mapping_probe_v1.m
+            experiments/matlab/aefc_ieee39_offline_fullstate_inventory.m
+            analysis/audit_ieee39_state_mapping_v1.py
+          if-no-files-found: warn
+          retention-days: 90

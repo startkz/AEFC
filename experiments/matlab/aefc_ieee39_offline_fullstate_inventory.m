@@ -92,6 +92,13 @@ try
         end
     end
     info.state_output_nonempty=info.n_state_entries>0;
+    if isa(x,'Simulink.SimulationData.Dataset')
+        stateMat=fullfile(output,'original_native_state_xout_v1.mat');
+        save(stateMat,'x','-v7.3');
+        info.state_xout_mat_file=strrep(stateMat,[repo filesep],'');
+    else
+        info.state_xout_mat_file='';
+    end
     info.audit_status='OFFLINE_INVENTORY_ONLY';
 catch ME
     info.audit_status='STATE_INVENTORY_FAILED';
