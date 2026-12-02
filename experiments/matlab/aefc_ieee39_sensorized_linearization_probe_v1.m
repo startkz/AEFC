@@ -140,7 +140,7 @@ try
     info.generator_speed_output_names=speedNames;
     info.expected_sensor_scalar_output_count=399;
     info.expected_total_scalar_output_count=409;
-    info.output_point_count=numel(io)-info.input_point_count;
+    info.output_point_count=numel(io)-4;
     info.expected_input_scalar_count=4;
     info.input_point_count=4;
     info.input_point_names=inputNames;
@@ -389,7 +389,7 @@ function [idx,component,basis]=matchOperatingPointState(records,path,name)
 idx=0;component=0;basis='UNMAPPED';
 if isempty(records),return;end
 p=relativeBlockPath(path);base=name;parsed=0;
-tok=regexp(name,'^(.+)[(]([0-9]+)[)]$','tokens','once');
+tok=regexp(name,'^(.+)[(]([0-9]+)[)]$','tokens','once');$','tokens','once');
 if ~isempty(tok),base=tok{1};parsed=str2double(tok{2});end
 samePathIdx=[];exactIdx=[];
 for k=1:numel(records)
