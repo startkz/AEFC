@@ -78,12 +78,30 @@ try
             'Native injection block %s does not expose shield input port 2.',sumPath);
         inputPointBlocks{k}=sumPath;
     end
-    io=repmat(linio(inputPointBlocks{1},2,'input'),4,1);
+    % A linearization input point is attached to a block output port.
+    % The +++ injection sum makes a unit perturbation at its output exactly
+    % equivalent to an additive shield correction at input port 2, while
+    % avoiding unsupported I/O points on Goto/From routing blocks.
+    for k=1:4
+        sumInputs=safeget(inputPointBlocks{k},'Inputs');
+        assert(strcmp(sumInputs,'+++'),'AEFC:SensorizedLinInputPolarity', ...
+            'Native injection sum %s is not an all-positive three-input sum.', ...
+            inputPointBlocks{k});
+        sumPorts=get_param(inputPointBlocks{k},'PortHandles');
+        assert(isfield(sumPorts,'Outport')&&numel(sumPorts.Outport)==1, ...
+            'AEFC:SensorizedLinInputOutputPort', ...
+            'Native injection sum %s must expose exactly one output port.', ...
+            inputPointBlocks{k});
+    end
+    io=repmat(linio(inputPointBlocks{1},1,'input'),4,1);
     for k=2:4
-        io(k)=linio(inputPointBlocks{k},2,'input');
+        io(k)=linio(inputPointBlocks{k},1,'input');
     end
     info.input_point_block_paths=inputPointBlocks;
-    info.input_point_port_numbers=2*ones(4,1);
+    info.input_point_port_numbers=ones(4,1);
+    info.shield_correction_sum_input_port_numbers=2*ones(4,1);
+    info.input_point_semantics= ...
+        'Additive perturbation at each +++ native injection-sum output; equivalent to shield correction at sum input port 2.';
     outputMap=repmat(struct('output_point_index',0,'output_scalar_start',0, ...
         'output_scalar_end',0,'sensor_id',0,'sensor_type','','variable_name','', ...
         'unit','','bus_section','','logical_bus','','component','', ...
