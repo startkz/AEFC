@@ -58,15 +58,32 @@ try
     assert(info.all_analysis_local_solvers_off,'AEFC:SensorizedLinLocalSolver', ...
         'Analysis copy still has a local solver enabled.');
 
-    % Four independent scalar shield-correction inputs, placed immediately
-    % before the four native plant injection paths.
+    % Four independent shield-correction inputs are placed at the actual
+    % nonvirtual plant injection sums. Goto/From blocks are virtual routing
+    % elements and are not valid linearization I/O points in this model.
     inputNames={'Pref_correction_1','Pref_correction_2', ...
         'Pref_correction_3','Pref_correction_4'};
-    io=repmat(linio([model '/AEFC_USHIELD_GOTO_01'],1,'input'),4,1);
+    inputPointBlocks=cell(4,1);
     for k=1:4
-        inputPath=[model sprintf('/AEFC_USHIELD_GOTO_%02d',k)];
-        io(k)=linio(inputPath,1,'input');
+        sumName=sprintf('AEFC_NATIVE_SUM_%02d',k);
+        sumCandidates=find_system(model,'LookUnderMasks','all', ...
+            'FollowLinks','on','SearchDepth',Inf,'Name',sumName);
+        assert(numel(sumCandidates)==1,'AEFC:SensorizedLinInputBlock', ...
+            'Expected exactly one native injection sum block named %s; found %d.', ...
+            sumName,numel(sumCandidates));
+        sumPath=char(sumCandidates{1});
+        ph=get_param(sumPath,'PortHandles');
+        assert(isfield(ph,'Inport')&&numel(ph.Inport)>=2, ...
+            'AEFC:SensorizedLinInputPort', ...
+            'Native injection block %s does not expose shield input port 2.',sumPath);
+        inputPointBlocks{k}=sumPath;
     end
+    io=repmat(linio(inputPointBlocks{1},2,'input'),4,1);
+    for k=2:4
+        io(k)=linio(inputPointBlocks{k},2,'input');
+    end
+    info.input_point_block_paths=inputPointBlocks;
+    info.input_point_port_numbers=2*ones(4,1);
     outputMap=repmat(struct('output_point_index',0,'output_scalar_start',0, ...
         'output_scalar_end',0,'sensor_id',0,'sensor_type','','variable_name','', ...
         'unit','','bus_section','','logical_bus','','component','', ...
