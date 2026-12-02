@@ -58,17 +58,22 @@ try
     assert(info.all_analysis_local_solvers_off,'AEFC:SensorizedLinLocalSolver', ...
         'Analysis copy still has a local solver enabled.');
 
-    % One 4-channel Pref-correction input, 133 three-phase sensor outputs,
-    % and ten generator-speed outputs. The sensor output points are the
-    % algebraic/physical measurement channels, not additional state variables.
-    io=linio([model '/AEFC_SHIELD_DEMUX'],1,'input');
+    % Four independent scalar shield-correction inputs, placed immediately
+    % before the four native plant injection paths.
+    inputNames={'Pref_correction_1','Pref_correction_2', ...
+        'Pref_correction_3','Pref_correction_4'};
+    io=repmat(linio([model '/AEFC_USHIELD_GOTO_01'],1,'input'),4,1);
+    for k=1:4
+        inputPath=[model sprintf('/AEFC_USHIELD_GOTO_%02d',k)];
+        io(k)=linio(inputPath,1,'input');
+    end
     outputMap=repmat(struct('output_point_index',0,'output_scalar_start',0, ...
         'output_scalar_end',0,'sensor_id',0,'sensor_type','','variable_name','', ...
         'unit','','bus_section','','logical_bus','','component','', ...
         'component_port','','bus_port','','reference_bus_ports','', ...
         'reference_simscape_series_paths',{{}},'phase_permutation','', ...
         'polarity_sign',0,'converter_block',''),133,1);
-    outputNames=cell(0,1);scalarIndex=0;ioPointIndex=1;
+    outputNames=cell(0,1);scalarIndex=0;ioPointIndex=4;
     for i=1:numel(voltageRecords)
         rec=voltageRecords(i);
         ioPointIndex=ioPointIndex+1;
@@ -135,8 +140,10 @@ try
     info.generator_speed_output_names=speedNames;
     info.expected_sensor_scalar_output_count=399;
     info.expected_total_scalar_output_count=409;
-    info.output_point_count=numel(io)-1;
+    info.output_point_count=numel(io)-info.input_point_count;
     info.expected_input_scalar_count=4;
+    info.input_point_count=4;
+    info.input_point_names=inputNames;
     info.output_scalar_name_count=numel(outputNames);
 
     % The snapshot is taken after sensor insertion, with the same clean
@@ -165,7 +172,10 @@ try
     info.analysis_global_fixed_step=safeget(model,'FixedStep');
     info.analysis_simscape_log_type_after=safeget(model,'SimscapeLogType');
     info.analysis_signal_logging_after=safeget(model,'SignalLogging');
-    [sys,linop,linfo]=linearize(model,io,0.10);
+    linOpts=linearizeOptions('BlockReduction','off','IgnoreDiscreteStates','off');
+    info.linearization_block_reduction='off';
+    info.linearization_ignore_discrete_states='off';
+    [sys,linop,linfo]=linearize(model,io,0.10,linOpts);
     [A,B,C,D]=ssdata(sys);
     info.linearization_success=true;
     info.linearization_method='linearize at 0.10-s operating-point snapshot; local solver disabled in-memory';
@@ -178,6 +188,7 @@ try
     info.C_is_finite=all(isfinite(C(:)));
     info.D_is_finite=all(isfinite(D(:)));
     info.output_dimension_matches_sensor_map=(size(C,1)==numel(outputNames));
+    info.input_dimension_matches_four_channel_shield=(size(B,2)==4);
     if info.output_dimension_matches_sensor_map
         sys.OutputName=outputNames;
     end
@@ -193,11 +204,15 @@ try
     opStates=[];try,opStates=linop.States;catch,end
     opRows=operatingPointStateRecords(opStates);
     info.operating_point_state_count=numel(opRows);
+    info.operating_point_state_scalar_component_count=sum([opRows.ValueDimension]);
+    info.state_dimension_matches_operating_point_state_count= ...
+        size(A,1)==info.operating_point_state_scalar_component_count;
     stateMap=repmat(struct('coordinate_index',0,'state_name','', ...
         'state_path','','state_unit','','operating_point_block','', ...
         'operating_point_state_name','','operating_point_description','', ...
         'operating_point_sample_type','','operating_point_sample_time',-1, ...
-        'operating_point_component_index',0,'operating_point_value_dimension',0,'native_xout_block_match_count',0, ...
+        'operating_point_component_index',0,'operating_point_value_dimension',0, ...
+        'state_identity_basis','UNMAPPED','native_xout_block_match_count',0, ...
         'native_xout_entry_name','','native_xout_component_count',0, ...
         'original_native_xout_block_match_count',0, ...
         'original_native_xout_entry_name','','original_native_xout_component_count',0, ...
@@ -211,8 +226,9 @@ try
         stateMap(i).state_name=info.state_names{i};
         stateMap(i).state_path=info.state_paths{i};
         stateMap(i).state_unit=info.state_units{i};
-        [opIdx,opComponent]=matchOperatingPointState(opRows, ...
-            info.state_paths{i},info.state_names{i},i,size(A,1));
+        [opIdx,opComponent,opBasis]=matchOperatingPointState(opRows, ...
+            info.state_paths{i},info.state_names{i});
+        stateMap(i).state_identity_basis=opBasis;
         if opIdx>0
             stateMap(i).operating_point_block=opRows(opIdx).Block;
             stateMap(i).operating_point_state_name=opRows(opIdx).StateName;
@@ -253,8 +269,7 @@ try
         % numerical value match is retained as a separate snapshot check.
         stateMap(i).coordinate_component_identity_mapped= ...
             opIdx>0 && ~isempty(blockPath) && opComponent>0 && ...
-            opRows(opIdx).ValueDimension>0 && ~isempty(originalHits) && ...
-            opComponent<=originalRows(originalHits(1)).n_signal_components;
+            opRows(opIdx).ValueDimension>0;
         if stateMap(i).coordinate_component_identity_mapped
             stateMap(i).mapping_status='NATIVE_BLOCK_AND_COMPONENT_IDENTITY_MAPPED';
         elseif opIdx>0 && ~isempty(blockPath) && ~isempty(originalHits)
@@ -294,21 +309,19 @@ try
     info.full_physical_state_alignment_verified=false;
     info.full_state_observability_verified=false;
     info.full_network_safety_certified=false;
-    info.status='PASS_SENSORIZED_PHYSICAL_OUTPUT_AND_PARTIAL_STATE_MAP';
+    info.status='PARTIAL_SENSORIZED_LINEARIZATION_IO_OR_STATE_MAP';
     if ~(info.A_is_finite&&info.B_is_finite&&info.C_is_finite&&info.D_is_finite&& ...
-            info.output_dimension_matches_sensor_map)
-        info.status='PARTIAL_SENSORIZED_LINEARIZATION_DIMENSION_OR_NUMERIC_MISMATCH';
+            info.output_dimension_matches_sensor_map&&info.input_dimension_matches_four_channel_shield)
+        info.status='PARTIAL_SENSORIZED_LINEARIZATION_IO_DIMENSION_OR_NUMERIC_MISMATCH';
     elseif ~(info.state_coordinate_block_map_complete&& ...
-            info.state_coordinate_original_native_xout_path_map_complete&& ...
-            info.state_coordinate_component_identity_map_complete)
+            info.state_coordinate_component_identity_map_complete&& ...
+            info.state_dimension_matches_operating_point_state_count)
         info.status='PARTIAL_SENSORIZED_STATE_COORDINATE_MAP';
-    elseif ~info.output_dimension_matches_sensor_map
-        info.status='PARTIAL_SENSORIZED_PHYSICAL_OUTPUT_MAP';
     else
-        info.status='PASS_NATIVE_STATE_COORDINATE_AND_133_SENSOR_OUTPUT_MAP';
+        info.status='PASS_FULL_OPERATING_POINT_STATE_AND_133_SENSOR_OUTPUT_MAP';
     end
     matPath=fullfile(outDir,'sensorized_full_output_linearization_v1.mat');
-    save(matPath,'A','B','C','D','sys','-v7.3');
+    save(matPath,'A','B','C','D','sys','opRows','-v7.3');
     info.linearization_mat_file=strrep(matPath,[repo filesep],'');
     writejson(fullfile(outDir,'sensorized_full_output_state_mapping_v1.json'),info);
 catch ME
@@ -372,24 +385,172 @@ for k=1:numel(states)
 end
 end
 
-function [idx,component]=matchOperatingPointState(records,path,name,coordinateIndex,nStates)
-idx=0;component=0;if isempty(records),return;end
+function [idx,component,basis]=matchOperatingPointState(records,path,name)
+idx=0;component=0;basis='UNMAPPED';
+if isempty(records),return;end
 p=relativeBlockPath(path);base=name;parsed=0;
-tok=regexp(name,'^(.+)\((\d+)\)$','tokens','once');
+tok=regexp(name,'^(.+)[(]([0-9]+)[)]$','tokens','once');
 if ~isempty(tok),base=tok{1};parsed=str2double(tok{2});end
-candidates=[];
+samePathIdx=[];exactIdx=[];
 for k=1:numel(records)
-    samePath=~isempty(p)&&strcmp(relativeBlockPath(records(k).Block),p);
+    rp=relativeBlockPath(records(k).Block);
+    samePath=~isempty(p)&&strcmp(rp,p);
     sameName=strcmp(records(k).StateName,name)||strcmp(records(k).StateName,base);
-    if (samePath&&(sameName||isempty(records(k).StateName))) || ...
-            (isempty(p)&&sameName)
-        candidates(end+1)=k; %#ok<AGROW>
+    if samePath,samePathIdx(end+1)=k;end %#ok<AGROW>
+    if (samePath&&sameName) || (isempty(p)&&sameName)
+        exactIdx(end+1)=k; %#ok<AGROW>
     end
 end
-if numel(candidates)==1,idx=candidates(1);
-elseif numel(records)==nStates&&coordinateIndex<=numel(records)
-    q=records(coordinateIndex);
-    if isempty(p)||isempty(q.Block)||strcmp(relativeBlockPath(q.Block),p),idx=coordinateIndex;end
+if numel(exactIdx)==1
+    idx=exactIdx(1);basis='BLOCK_PATH_AND_STATE_NAME';
+elseif numel(exactIdx)>1
+    return;
+elseif numel(samePathIdx)==1
+    idx=samePathIdx(1);basis='UNIQUE_BLOCK_PATH';
+else
+    nameIdx=[];
+    for k=1:numel(records)
+        if strcmp(records(k).StateName,name)||strcmp(records(k).StateName,base)
+            nameIdx(end+1)=k; %#ok<AGROW>
+        end
+    end
+    if numel(nameIdx)==1
+        idx=nameIdx(1);basis='UNIQUE_STATE_NAME';
+    else
+        return;
+    end
+end
+if idx>0
+    if parsed>0,component=parsed;
+    elseif records(idx).ValueDimension==1,component=1;end
+end
+end
+
+function [ok,err]=compareOperatingPointComponent(op,component,xout)
+ok=false;err=-1;
+if component<1||isempty(op.Value)||isempty(xout.final_values),return;end
+if numel(op.Value)==1
+    a=op.Value(1);
+elseif component<=numel(op.Value)
+    a=op.Value(component);
+else
+    return;
+end
+if component<=numel(xout.final_values)
+    b=xout.final_values(component);
+    err=abs(a-b)/max([abs(a),abs(b),1e-12]);
+    ok=isfinite(err)&&err<=1e-5;
+end
+end
+
+function records=datasetStateRecords(ds,model)
+records=struct('name',{},'blockpath',{},'relative_path',{}, ...
+    'n_samples',{},'n_signal_components',{},'final_values',{});
+for k=1:ds.numElements
+    el=ds.getElement(k);nm='';bp='';t=[];v=[];
+    try,nm=char(el.Name);catch,end
+    try,bp=char(el.BlockPath.getBlock(1));catch,end
+    try,t=double(el.Values.Time(:));v=el.Values.Data;catch,end
+    nSamples=numel(t);nComp=0;final=[];
+    if isnumeric(v)&&nSamples>0&&size(v,1)==nSamples
+        vv=reshape(v,nSamples,[]);nComp=size(vv,2);final=double(vv(end,:));
+    end
+    records(end+1)=struct('name',nm,'blockpath',bp, ...
+        'relative_path',relativeBlockPath(bp),'n_samples',nSamples, ...
+        'n_signal_components',nComp,'final_values',final); %#ok<AGROW>
+end
+end
+
+function idx=matchDatasetPath(records,path)
+idx=[];p=relativeBlockPath(path);if isempty(p),return;end
+for k=1:numel(records)
+    if strcmp(records(k).relative_path,p),idx(end+1)=k;end %#ok<AGROW>
+end
+end
+
+function p=relativeBlockPath(p)
+p=char(p);if isempty(p),return;end
+parts=strsplit(p,'/');if numel(parts)>1,p=strjoin(parts(2:end),'/');end
+end
+
+function c=cellVector(v,n)
+if isempty(v),c=repmat({''},n,1);
+elseif ischar(v),c={v};
+elseif isstring(v),c=cellstr(v(:));
+elseif iscell(v),c=cellfun(@char,v(:),'UniformOutput',false);
+else,c=repmat({''},n,1);end
+if numel(c)<n,c(end+1:n)={''};elseif numel(c)>n,c=c(1:n);end
+end
+
+function variable=busPortCurrentVariable(label)
+switch char(label)
+ case 'LConn1',variable='I1';
+ case 'RConn1',variable='I2';
+ case 'LConn2',variable='I3';
+ case 'RConn2',variable='I4';
+ otherwise,error('AEFC:SensorizedLinBusPortVariable','Unsupported busbar port %s',char(label));
+end
+end
+
+function v=doubleOrSentinel(x)
+v=-1;try,if ~isempty(x),v=double(x);v=v(1);end;catch,end
+end
+
+function v=safeget(b,p)
+try,v=get_param(b,p);if isstring(v),v=char(v);end;catch,v='';end
+end
+
+function v=getany(s,n)
+v=[];try,if isstruct(s)&&isfield(s,n),v=s.(n);elseif isobject(s)&&isprop(s,n),v=s.(n);end;catch,end
+end
+
+function c=safechar(x)
+c='';try,if ischar(x),c=x;elseif isstring(x),c=char(x);else,c=char(x);end;catch,end
+end
+
+function s=ternary(c,a,b)
+if c,s=a;else,s=b;end
+end
+
+function v=getfielddef(s,n,d)
+if isfield(s,n),v=s.(n);else,v=d;end
+end
+
+function writejson(path,obj)
+fid=fopen(path,'w');assert(fid>0,'AEFC:SensorizedLinIO','Cannot write %s',path);
+c=onCleanup(@()fclose(fid)); %#ok<NASGU>
+fwrite(fid,jsonencode(obj,'PrettyPrint',true),'char');fwrite(fid,sprintf('\n'),'char');
+end
+,'tokens','once');
+if ~isempty(tok),base=tok{1};parsed=str2double(tok{2});end
+samePathIdx=[];exactIdx=[];
+for k=1:numel(records)
+    rp=relativeBlockPath(records(k).Block);
+    samePath=~isempty(p)&&strcmp(rp,p);
+    sameName=strcmp(records(k).StateName,name)||strcmp(records(k).StateName,base);
+    if samePath,samePathIdx(end+1)=k;end %#ok<AGROW>
+    if (samePath&&sameName) || (isempty(p)&&sameName)
+        exactIdx(end+1)=k; %#ok<AGROW>
+    end
+end
+if numel(exactIdx)==1
+    idx=exactIdx(1);basis='BLOCK_PATH_AND_STATE_NAME';
+elseif numel(exactIdx)>1
+    return;
+elseif numel(samePathIdx)==1
+    idx=samePathIdx(1);basis='UNIQUE_BLOCK_PATH';
+else
+    nameIdx=[];
+    for k=1:numel(records)
+        if strcmp(records(k).StateName,name)||strcmp(records(k).StateName,base)
+            nameIdx(end+1)=k; %#ok<AGROW>
+        end
+    end
+    if numel(nameIdx)==1
+        idx=nameIdx(1);basis='UNIQUE_STATE_NAME';
+    else
+        return;
+    end
 end
 if idx>0
     if parsed>0,component=parsed;

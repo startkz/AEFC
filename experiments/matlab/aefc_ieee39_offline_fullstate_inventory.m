@@ -62,15 +62,23 @@ try
     try,x=out.get('AEFC_FULL_XOUT');catch,end
     info.xout_class=class(x);
     info.n_state_entries=0;
-    info.n_scalar_dynamic_components_estimate=0;
+    info.n_scalar_dynamic_components_estimate=0; % corrected below: excludes INPUT_* records
+    info.n_all_logged_scalar_components=0;
+    info.n_simscape_local_solver_state_vector_components=0;
+    info.n_simscape_solver_input_components=0;
+    info.n_simulink_discrete_state_components=0;
+    info.n_simscape_local_solver_state_vector_entries=0;
+    info.n_simscape_solver_input_entries=0;
+    info.n_simulink_discrete_state_entries=0;
     info.state_entries=struct('index',{},'name',{},'blockpath',{},'state_class',{}, ...
-        'n_samples',{},'n_signal_components',{},'is_numeric',{});
+        'state_role',{},'n_samples',{},'n_signal_components',{},'is_numeric',{});
     if isa(x,'Simulink.SimulationData.Dataset')
         info.n_state_entries=x.numElements;
         for k=1:x.numElements
             el=x.getElement(k);
             entry=struct('index',k,'name','','blockpath','', ...
-                'state_class','','n_samples',0,'n_signal_components',0,'is_numeric',false);
+                'state_class','','state_role','other_logged_state', ...
+                'n_samples',0,'n_signal_components',0,'is_numeric',false);
             try,entry.name=char(el.Name);catch,end
             try,entry.blockpath=char(el.BlockPath.getBlock(1));catch,end
             try
@@ -86,11 +94,34 @@ try
                 end
             catch
             end
+            if contains(entry.blockpath,'/EVAL_KEY/STATE_')
+                entry.state_role='simscape_local_solver_state_vector';
+                info.n_simscape_local_solver_state_vector_entries= ...
+                    info.n_simscape_local_solver_state_vector_entries+1;
+                info.n_simscape_local_solver_state_vector_components= ...
+                    info.n_simscape_local_solver_state_vector_components+entry.n_signal_components;
+            elseif contains(entry.blockpath,'/EVAL_KEY/INPUT_')
+                entry.state_role='simscape_solver_input';
+                info.n_simscape_solver_input_entries=info.n_simscape_solver_input_entries+1;
+                info.n_simscape_solver_input_components= ...
+                    info.n_simscape_solver_input_components+entry.n_signal_components;
+            elseif strcmp(entry.name,'DSTATE')
+                entry.state_role='simulink_discrete_state';
+                info.n_simulink_discrete_state_entries=info.n_simulink_discrete_state_entries+1;
+                info.n_simulink_discrete_state_components= ...
+                    info.n_simulink_discrete_state_components+entry.n_signal_components;
+            end
             info.state_entries(end+1)=entry;
-            info.n_scalar_dynamic_components_estimate= ...
-                info.n_scalar_dynamic_components_estimate+entry.n_signal_components;
+            info.n_all_logged_scalar_components= ...
+                info.n_all_logged_scalar_components+entry.n_signal_components;
         end
     end
+    % The EVAL_KEY/STATE_* vector is an internal Local Solver representation.
+    % Do not interpret its scalar length as an independent physical-state count.
+    info.n_scalar_dynamic_components_estimate=NaN; % deprecated; use linearize linop.States
+    info.n_state_related_logged_scalar_components=info.n_all_logged_scalar_components;
+    info.state_dimension_interpretation= ...
+        'xout contains packed Simscape Local Solver state/input records plus Simulink DSTATE records; independent physical state dimension is determined from the native operating-point state set with Local Solver disabled.';
     info.state_output_nonempty=info.n_state_entries>0;
     if isa(x,'Simulink.SimulationData.Dataset')
         stateMat=fullfile(output,'original_native_state_xout_v1.mat');
