@@ -142,8 +142,30 @@ try
     % The snapshot is taken after sensor insertion, with the same clean
     % no-attack operating configuration. Local solver is disabled only for
     % this in-memory linearization pass.
-    op=operpoint(model,0.10);
-    [sys,linop,linfo]=linearize(model,io,op);
+    % The original plant uses a fixed-step discrete global solver because
+    % its Simscape network is discretized by the local solver. Linearization
+    % does not support that local-solver configuration. For this disposable
+    % analysis copy, disable local solving and use the implicit global ode14x
+    % solver at the same local sample time.
+    info.local_solver_sample_time_before= ...
+        safeget(solverBefore(1).block,'LocalSolverSampleTime');
+    localStep=str2double(info.local_solver_sample_time_before);
+    if ~isfinite(localStep)||localStep<=0
+        try,localStep=double(slResolve(info.local_solver_sample_time_before,model));catch,end
+    end
+    assert(isnumeric(localStep)&&isscalar(localStep)&&isfinite(localStep)&&localStep>0, ...
+        'AEFC:SensorizedLinLocalStep','Cannot resolve a positive Simscape local solver sample time');
+    info.analysis_simscape_log_type_before=safeget(model,'SimscapeLogType');
+    info.analysis_signal_logging_before=safeget(model,'SignalLogging');
+    set_param(model,'SimscapeLogType','none','SignalLogging','off');
+    set_param(model,'SolverType','Fixed-step','SolverName','ode14x', ...
+        'FixedStep',num2str(localStep,17));
+    info.analysis_global_solver_type=safeget(model,'SolverType');
+    info.analysis_global_solver=safeget(model,'Solver');
+    info.analysis_global_fixed_step=safeget(model,'FixedStep');
+    info.analysis_simscape_log_type_after=safeget(model,'SimscapeLogType');
+    info.analysis_signal_logging_after=safeget(model,'SignalLogging');
+    [sys,linop,linfo]=linearize(model,io,0.10);
     [A,B,C,D]=ssdata(sys);
     info.linearization_success=true;
     info.linearization_method='linearize at 0.10-s operating-point snapshot; local solver disabled in-memory';
@@ -227,15 +249,12 @@ try
             end
         end
         stateMap(i).coordinate_component_index=opComponent;
-        sameStateVectorShape=opIdx>0 && ~isempty(originalHits) && ...
-            opRows(opIdx).ValueDimension==originalRows(originalHits(1)).n_signal_components;
-        scalarComponentValueMatch=opIdx>0 && ~isempty(originalHits) && ...
-            opRows(opIdx).ValueDimension==1 && ...
-            stateMap(i).original_native_component_value_match_verified;
+        % StateName/StatePath identify the native block and component. The
+        % numerical value match is retained as a separate snapshot check.
         stateMap(i).coordinate_component_identity_mapped= ...
             opIdx>0 && ~isempty(blockPath) && opComponent>0 && ...
-            ~isempty(originalHits) && opComponent<=originalRows(originalHits(1)).n_signal_components && ...
-            (sameStateVectorShape||scalarComponentValueMatch);
+            opRows(opIdx).ValueDimension>0 && ~isempty(originalHits) && ...
+            opComponent<=originalRows(originalHits(1)).n_signal_components;
         if stateMap(i).coordinate_component_identity_mapped
             stateMap(i).mapping_status='NATIVE_BLOCK_AND_COMPONENT_IDENTITY_MAPPED';
         elseif opIdx>0 && ~isempty(blockPath) && ~isempty(originalHits)
