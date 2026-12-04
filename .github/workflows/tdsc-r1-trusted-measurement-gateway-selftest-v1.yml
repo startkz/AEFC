@@ -1,0 +1,64 @@
+name: TDSC-R1 trusted measurement ingress and interval estimator selftest v2
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/tdsc-r1-ieee39-stress-recovery-20261125]
+    paths:
+      - '.github/workflows/tdsc-r1-trusted-measurement-gateway-selftest-v1.yml'
+      - 'experiments/matlab/aefc_measurement_packet_hmac.m'
+      - 'experiments/matlab/aefc_verify_measurement_packet_hmac.m'
+      - 'experiments/matlab/aefc_trusted_measurement_gateway.m'
+      - 'experiments/matlab/aefc_trusted_measurement_gateway_selftest.m'
+      - 'experiments/matlab/aefc_native_trusted_interval_state_estimator.m'
+      - 'experiments/matlab/aefc_native_trusted_interval_state_estimator_selftest.m'
+      - 'experiments/matlab/aefc_native_interval_observer.m'
+      - 'experiments/matlab/aefc_ieee39_partial_state_envelope.m'
+      - 'experiments/matlab/aefc_ieee39_partial_state_envelope_selftest.m'
+      - 'experiments/matlab/AEFCTrustedMeasurementGateway.m'
+      - 'experiments/matlab/aefc_trusted_measurement_gateway_block_selftest.m'
+      - 'experiments/matlab/aefc_ieee39_partial_state_monitor_block_selftest.m'
+      - 'experiments/matlab/aefc_native_trusted_estimate_safe_execution.m'
+      - 'experiments/matlab/aefc_native_trusted_estimate_safe_execution_selftest.m'
+      - 'experiments/matlab/AEFCIEEE39PartialStateMonitor.m'
+      - 'experiments/matlab/aefc_ieee39_partial_state_monitor_block_selftest.m'
+      - 'configs/ieee39_trusted_measurement_contract_v1.json'
+permissions:
+  contents: read
+jobs:
+  trusted_measurement_gateway:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2024b
+          products: Simulink
+          cache: true
+      - name: Run trusted measurement gateway protocol tests
+        uses: matlab-actions/run-command@v3
+        with:
+          command: addpath('experiments/matlab'); aefc_trusted_measurement_gateway_selftest; aefc_native_trusted_interval_state_estimator_selftest; aefc_ieee39_partial_state_envelope_selftest; aefc_trusted_measurement_gateway_block_selftest; aefc_ieee39_partial_state_monitor_block_selftest; aefc_native_trusted_estimate_safe_execution_selftest
+      - name: Archive test sources
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TDSC-R1-trusted-measurement-gateway-selftest-v1
+          path: |
+            experiments/matlab/aefc_measurement_packet_hmac.m
+            experiments/matlab/aefc_verify_measurement_packet_hmac.m
+            experiments/matlab/aefc_trusted_measurement_gateway.m
+            experiments/matlab/aefc_trusted_measurement_gateway_selftest.m
+            experiments/matlab/aefc_native_trusted_interval_state_estimator.m
+            experiments/matlab/aefc_native_trusted_interval_state_estimator_selftest.m
+            experiments/matlab/aefc_ieee39_partial_state_envelope.m
+            experiments/matlab/aefc_ieee39_partial_state_envelope_selftest.m
+            experiments/matlab/AEFCTrustedMeasurementGateway.m
+            experiments/matlab/aefc_trusted_measurement_gateway_block_selftest.m
+            experiments/matlab/AEFCIEEE39PartialStateMonitor.m
+            experiments/matlab/aefc_ieee39_partial_state_monitor_block_selftest.m
+            experiments/matlab/aefc_native_trusted_estimate_safe_execution.m
+            experiments/matlab/aefc_native_trusted_estimate_safe_execution_selftest.m
+            configs/ieee39_trusted_measurement_contract_v1.json
+          if-no-files-found: error
+          retention-days: 90

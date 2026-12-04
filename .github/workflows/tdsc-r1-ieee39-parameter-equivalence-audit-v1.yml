@@ -1,0 +1,50 @@
+name: TDSC-R1 compare native IEEE39 parameters with MATPOWER case39 v1
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/tdsc-r1-ieee39-stress-recovery-20261125]
+    paths:
+      - '.github/workflows/tdsc-r1-ieee39-parameter-equivalence-audit-v1.yml'
+      - 'experiments/audit/aefc_ieee39_parameter_equivalence_audit_v1.py'
+      - 'configs/ieee39_matpower_case39_reference_branch_ratings.json'
+permissions:
+  actions: read
+  contents: read
+jobs:
+  compare_native_and_reference_parameters:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download native branch parameter inventory
+        uses: actions/download-artifact@v4
+        with:
+          name: TDSC-R1-native-IEEE39-branch-parameter-inventory-v1
+          run-id: 45931696089
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/native_branch_parameters
+      - name: Download MATPOWER case39 topology and rating map
+        uses: actions/download-artifact@v4
+        with:
+          name: TDSC-R1-IEEE39-MATPOWER-case39-branch-rating-topology-map-v1
+          run-id: 45931096901
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/matpower_rating_map
+      - name: Compare positive-sequence line and transformer parameters
+        shell: bash
+        run: |
+          set -euo pipefail
+          python experiments/audit/aefc_ieee39_parameter_equivalence_audit_v1.py
+      - name: Archive parameter equivalence report
+        uses: actions/upload-artifact@v4
+        with:
+          name: TDSC-R1-IEEE39-native-vs-MATPOWER-parameter-equivalence-v1
+          path: |
+            results/ieee39_safety_mapping/native_vs_matpower_parameter_equivalence_v1.json
+            experiments/audit/aefc_ieee39_parameter_equivalence_audit_v1.py
+          if-no-files-found: error
+          retention-days: 90
