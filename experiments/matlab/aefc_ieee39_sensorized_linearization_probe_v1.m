@@ -286,11 +286,13 @@ try
             'ParameterValues','');
     end
     info.sqrt_block_substitution_count=numel(blocksub);
+    info.snapshot_time_s=4.90;
+    info.snapshot_semantics='pre-fault native operating snapshot';
     info.sqrt_block_substitution_paths=sqrtBlocks;
     info.sqrt_block_input_topology=traceSqrtInputTopology(sqrtBlocks);
     info.sqrt_block_input_topology_count=numel(sqrtBlocks);
     info.sqrt_block_linearization='exact derivative d(sqrt(u))/du = 1/(2*sqrt(u)); nonpositive operating-point inputs are logged and rejected';
-    [sys,linop,linfo]=linearize(model,io,0.10,blocksub,linOpts);
+    [sys,linop,linfo]=linearize(model,io,4.90,blocksub,linOpts);
     sqrtDiagnostics=readJsonLines(sqrtDiagPath);
     info.sqrt_block_linearization_diagnostics=sqrtDiagnostics;
     info.sqrt_block_linearization_count=numel(sqrtDiagnostics);
@@ -302,7 +304,7 @@ try
         'At least one AVR Sqrt block has a nonpositive or nonfinite operating-point input; its diagnostic-only placeholder gain is not accepted.');
     [A,B,C,D]=ssdata(sys);
     info.linearization_success=true;
-    info.linearization_method='linearize at 0.10-s operating-point snapshot with exact AVR Sqrt block Jacobians; local solver disabled in-memory';
+    info.linearization_method='linearize at 4.90-s pre-fault operating-point snapshot with exact AVR Sqrt block Jacobians; local solver disabled in-memory';
     info.state_dimension=size(A,1);
     info.input_dimension=size(B,2);
     info.output_dimension=size(C,1);

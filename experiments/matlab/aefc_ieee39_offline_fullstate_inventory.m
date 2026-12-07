@@ -51,8 +51,10 @@ try
     info.n_distinct_generator_speed_candidates=numel(candidates);
     info.all_generator_speed_channels_located=(numel(candidates)==10);
     info.generator_speed_sensor_integrity_established=false;
+    info.snapshot_time_s=4.90;
+    info.snapshot_semantics='pre-fault native operating snapshot';
     simIn=Simulink.SimulationInput(model);
-    simIn=simIn.setModelParameter('StopTime','0.10');
+    simIn=simIn.setModelParameter('StopTime','4.90');
     simIn=simIn.setModelParameter('SaveState','on');
     simIn=simIn.setModelParameter('StateSaveName','AEFC_FULL_XOUT');
     simIn=simIn.setModelParameter('SaveFormat','Dataset');

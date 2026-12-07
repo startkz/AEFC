@@ -70,7 +70,7 @@ try
 
     % Capture block-state xout on the same disposable model and time horizon.
     simIn=Simulink.SimulationInput(analysisModel);
-    simIn=simIn.setModelParameter('StopTime','0.10', ...
+    simIn=simIn.setModelParameter('StopTime','4.90', ...
         'LoadInitialState','off','SaveState','on', ...
         'StateSaveName','AEFC_STATE_MAP_XOUT','SaveFormat','Dataset', ...
         'ReturnWorkspaceOutputs','on','SignalLogging','off');
@@ -88,13 +88,13 @@ try
 
     % Use a real simulation snapshot as the operating point, rather than
     % silently accepting the model's possibly stale/invalid InitialState.
-    op=operpoint(analysisModel,0.10);
+    op=operpoint(analysisModel,4.90);
     io(1)=linio([analysisModel '/AEFC_SHIELD_DEMUX'],1,'input');
     io(2)=linio([analysisModel '/AEFC_GENALL_MUX'],1,'output');
     [sys,linop,linfo]=linearize(analysisModel,io,op);
     [A,B,C,D]=ssdata(sys);
     info.linearization_success=true;
-    info.linearization_method='Simulink Control Design linearize at 0.10-s simulation snapshot';
+    info.linearization_method='Simulink Control Design linearize at 4.90-s pre-fault simulation snapshot';
     info.linearization_state_dimension=size(A,1);
     info.linearization_input_dimension=size(B,2);
     info.linearization_output_dimension=size(C,1);
@@ -197,14 +197,14 @@ try
         info.native_xout_block_mapping_count==size(A,1);
     info.all_linearization_states_have_nonempty_path= ...
         all(arrayfun(@(q)~isempty(q.operating_point_block),stateMap));
-    % Compare same-path native and analysis-copy state values at 0.10 s.
+    % Compare same-path native and analysis-copy state values at the pre-fault 4.90-s snapshot.
     % A difference is expected if disabling local solver changes numerical
     % state evolution; it is reported, never silently treated as equivalence.
     nativeMat=fullfile(outDir,'original_native_state_xout_v1.mat');
     info.original_native_xout_mat_available=exist(nativeMat,'file')==2;
     if info.original_native_xout_mat_available
         z=load(nativeMat,'x');nativeData=datasetStateRecords(z.x,sourceModel);
-        [commonCount,maxRel]=compareDatasetStates(nativeData,analysisEntries,0.10);
+        [commonCount,maxRel]=compareDatasetStates(nativeData,analysisEntries,4.90);
         info.original_vs_analysis_common_state_count=commonCount;
         info.original_vs_analysis_max_relative_state_error=maxRel;
         info.original_vs_analysis_state_trajectory_equivalence_verified= ...
@@ -379,7 +379,7 @@ end
 function v=sampleState(q,tTarget)
 v=[];
 if isempty(q.time)||isempty(q.final_values),return;end
-% Dataset records retain the final sample for compact JSON; for the 0.10-s
+% Dataset records retain the final sample for compact JSON; for the 4.90-s
 % comparison, the capture stop time is exactly tTarget.
 if abs(q.time(end)-tTarget)<=1e-8,v=q.final_values;end
 end
