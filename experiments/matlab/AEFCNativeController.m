@@ -133,7 +133,7 @@ methods(Access=protected)
                         (trust>=c.gate.q_min);
             dangerous=max(abs(pred))>c.normalized_safe_limit;
             if any(mc==[1 2 4]),gateAllowed=true;end
-            if ~gateAllowed,proposal=backup;end
+            if ~gateAllowed,proposal=backupProxy;end
             % All compared methods retain identical terminal safety checker.
             g=agg;
             if norm(g,2)>c.adaptation.clip_norm

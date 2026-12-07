@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/tdsc-r1-ieee39-bus16-physical-perturbation-v1.yml'
       - 'experiments/matlab/aefc_ieee39_native_fault_recovery_physical_perturbation_v1.m'
+      - 'experiments/matlab/AEFCNativeController.m'
       - 'configs/ieee39_bus16_physical_perturbation_protocol_v1.json'
       - 'analysis/audit_bus16_physical_perturbation_v1.py'
 permissions:
@@ -40,7 +41,7 @@ jobs:
           sub=$(printf "seeds_%03d_%03d" ${{ matrix.shard.start }} ${{ matrix.shard.end }})
           d="results/ieee39_fault_recovery_r1/physical_perturbation_v1"
           if [ -d "$d" ]; then
-            (cd "$d" && for m in AEFC-Full Supervisor-only; do tar -czf "$m-$sub.tar.gz" "$m"; sha256sum "$m-$sub.tar.gz" > "$m-$sub.sha256"; done)
+            (cd "$d" && for m in AEFC-Full Supervisor-only; do if [ -d "$m" ]; then tar -czf "$m-$sub.tar.gz" "$m"; sha256sum "$m-$sub.tar.gz" > "$m-$sub.sha256"; fi; done)
           fi
       - uses: actions/upload-artifact@v4
         if: always()
