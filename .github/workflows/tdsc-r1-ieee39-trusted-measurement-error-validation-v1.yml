@@ -1,4 +1,5 @@
 name: TDSC-R1 IEEE39 simulation-only trusted measurement and interval coverage v1
+# Registered on main; this workflow is scoped to the experimental branch.
 on:
   workflow_dispatch:
   push:
