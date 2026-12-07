@@ -91,9 +91,13 @@ try
             'AEFC:SensorizedLinInputPort','Native injection sum %s lacks input port 2.', ...
             inputPointBlocks{k});
     end
-    io=repmat(linio(inputPointBlocks{1},2,'input'),4,1);
-    for k=2:4
-        io(k)=linio(inputPointBlocks{k},2,'input');
+    % Store logical I/O specifications only. Do NOT create linio objects yet:
+    % subsequent model/solver reconfiguration can invalidate port handles.
+    ioBlockPaths=cell(0,1); ioPortNumbers=zeros(0,1); ioTypes=cell(0,1);
+    for k=1:4
+        ioBlockPaths{k,1}=inputPointBlocks{k};
+        ioPortNumbers(k,1)=2;
+        ioTypes{k,1}='input';
     end
     info.input_point_block_paths=inputPointBlocks;
     info.input_point_port_numbers=2*ones(4,1);
@@ -110,7 +114,9 @@ try
     for i=1:numel(voltageRecords)
         rec=voltageRecords(i);
         ioPointIndex=ioPointIndex+1;
-        io(ioPointIndex)=linio(rec.converter_block,1,'output');
+        ioBlockPaths{ioPointIndex,1}=rec.converter_block;
+        ioPortNumbers(ioPointIndex,1)=1;
+        ioTypes{ioPointIndex,1}='output';
         first=scalarIndex+1;last=scalarIndex+3;
         for ph=1:3
             scalarIndex=scalarIndex+1;
@@ -130,7 +136,9 @@ try
     for i=1:numel(currentRecords)
         rec=currentRecords(i);match=currentMatchRows(i);
         ioPointIndex=ioPointIndex+1;
-        io(ioPointIndex)=linio(rec.converter_block,1,'output');
+        ioBlockPaths{ioPointIndex,1}=rec.converter_block;
+        ioPortNumbers(ioPointIndex,1)=1;
+        ioTypes{ioPointIndex,1}='output';
         first=scalarIndex+1;last=scalarIndex+3;
         for ph=1:3
             scalarIndex=scalarIndex+1;
@@ -159,7 +167,9 @@ try
             'polarity_sign',match.polarity_sign,'converter_block',rec.converter_block);
     end
     ioPointIndex=ioPointIndex+1;
-    io(ioPointIndex)=linio([model '/AEFC_GENALL_MUX'],1,'output');
+    ioBlockPaths{ioPointIndex,1}=[model '/AEFC_GENALL_MUX'];
+    ioPortNumbers(ioPointIndex,1)=1;
+    ioTypes{ioPointIndex,1}='output';
     info.measurement_scalar_output_count=scalarIndex;
     info.generator_speed_scalar_output_start=scalarIndex+1;
     speedNames=cell(10,1);
@@ -173,7 +183,7 @@ try
     info.generator_speed_output_names=speedNames;
     info.expected_sensor_scalar_output_count=399;
     info.expected_total_scalar_output_count=409;
-    info.output_point_count=numel(io)-4;
+    info.output_point_count=numel(ioBlockPaths)-4;
     info.expected_input_scalar_count=4;
     info.input_point_count=4;
     info.input_point_names=inputNames;
@@ -205,6 +215,37 @@ try
     info.analysis_global_fixed_step=safeget(model,'FixedStep');
     info.analysis_simscape_log_type_after=safeget(model,'SimscapeLogType');
     info.analysis_signal_logging_after=safeget(model,'SignalLogging');
+    % Force compilation/update after every solver and logging change. Re-read
+    % all port handles and create fresh linearization I/Os only after this
+    % update; otherwise linio may retain stale Sum-block port references.
+    set_param(model,'SimulationCommand','update');
+    assert(numel(ioBlockPaths)==138 && numel(ioPortNumbers)==138 && ...
+        numel(ioTypes)==138,'AEFC:SensorizedLinIOCount', ...
+        'Expected 4 inputs and 134 outputs (133 sensor points plus generator-speed mux).');
+    ioPortDiagnostics=repmat(struct('block_path','','io_type','','port_number',0, ...
+        'port_handle',-1,'available_port_count',0,'port_handle_valid',false), ...
+        numel(ioBlockPaths),1);
+    for k=1:numel(ioBlockPaths)
+        ph=get_param(ioBlockPaths{k},'PortHandles');
+        if strcmpi(ioTypes{k},'input'), portList=ph.Inport;
+        else, portList=ph.Outport; end
+        pn=ioPortNumbers(k);
+        valid=(pn>=1 && pn<=numel(portList) && isfinite(double(portList(pn))) && double(portList(pn))>0);
+        ioPortDiagnostics(k)=struct('block_path',ioBlockPaths{k}, ...
+            'io_type',ioTypes{k},'port_number',pn, ...
+            'port_handle',double(portList(min(max(pn,1),numel(portList)))), ...
+            'available_port_count',numel(portList),'port_handle_valid',valid);
+        assert(valid,'AEFC:SensorizedLinIOPortInvalid', ...
+            'Linearization I/O %s port %d is invalid after model update (available ports: %d).', ...
+            ioBlockPaths{k},pn,numel(portList));
+    end
+    info.linearization_io_port_diagnostics=ioPortDiagnostics;
+    info.linearization_io_refresh_after_model_update=true;
+    io=linio(ioBlockPaths{1},ioPortNumbers(1),ioTypes{1});
+    for k=2:numel(ioBlockPaths)
+        io(k)=linio(ioBlockPaths{k},ioPortNumbers(k),ioTypes{k});
+    end
+    info.linearization_io_point_count=numel(io);
     % MATLAB R2024b requires block reduction to be enabled when BlockSub
     % substitutions are supplied to linearize. Keep discrete states enabled;
     % the downstream coordinate audit will reject any incomplete state map.
