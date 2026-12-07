@@ -6,6 +6,8 @@ on:
       - experiment/hydro-valve-cps-20261030
     paths:
       - '.github/workflows/hydro-valve-sil-20261030.yml'
+      - 'experiments/hydro_valve/run_hydro_valve_cps.py'
+      - 'analysis/audit_hydro_valve_fallback_v2.py'
 permissions:
   contents: read
 jobs:
@@ -32,6 +34,7 @@ jobs:
       - name: Independently replay all 560 trace summaries
         run: |
           python analysis/audit_hydro_valve_cps.py --input results/hydro_valve_sil_${{ matrix.seed_start }}
+          python analysis/audit_hydro_valve_fallback_v2.py --input results/hydro_valve_sil_${{ matrix.seed_start }}
           python - <<'PY'
           import json
           from pathlib import Path
@@ -55,4 +58,5 @@ jobs:
             results/hydro_valve_sil_${{ matrix.seed_start }}/audit_summary.md
             results/hydro_valve_sil_${{ matrix.seed_start }}/raw-traces.tar.gz
             results/hydro_valve_sil_${{ matrix.seed_start }}/raw-traces.sha256
+            results/hydro_valve_sil_${{ matrix.seed_start }}/G_fallback_audit/
           retention-days: 90

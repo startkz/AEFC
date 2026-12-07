@@ -403,11 +403,17 @@ def run_episode(seed: int, method: str, scenario: str, out_dir: Path, c: Config,
             if shield:
                 xhat_shield=denorm_state(z_clean,c)  # bounded-error local PLC telemetry, independent of HMI/ES attack
                 u_cmd,intervened,shield_feasible,margin=robust_shield(xhat_shield,proposed,backup_cmd,c)
+                shield_return_cmd=u_cmd.copy()
                 shield_steps+=int(intervened); shield_infeasible+=int(not shield_feasible); margins.append(margin)
                 if shield_feasible: last_safe_cmd=u_cmd.copy()
-                else: u_cmd=backup_cmd.copy()
+                # On infeasibility, robust_shield returns the clipped PLC-local
+                # fallback command and its negative/positive same-domain margin.
+                # Do not overwrite that return value with the unclipped backup_cmd.
             else:
                 u_cmd=np.clip(proposed,0,1); intervened=False; shield_feasible=True; margin=float("nan")
+                shield_return_cmd=u_cmd.copy()
+            fallback_selected=bool(shield and not shield_feasible)
+            fallback_command_sent=bool(fallback_selected)
             if physical and attack_active(t,c):
                 post=c.command_attack_bound*tape["cmd_sign"][t]
             else:
@@ -426,6 +432,11 @@ def run_episode(seed: int, method: str, scenario: str, out_dir: Path, c: Config,
                  "belief_error":belief_error,"theta_deployed":theta.tolist(),"theta_clean_shadow":theta_shadow.tolist(),
                  "theta_shadow_error":shadow_error,"aggregate":agg.tolist(),"trust":trust,"risk_score":risk,
                  "gate_allowed":bool(allowed),"theta_update_accepted":bool(accept) if tgopa else True,
+                 "proposed_command_before_shield":proposed.tolist(),"backup_command":backup_cmd.tolist(),
+                 "shield_return_command":shield_return_cmd.tolist(),
+                 "fallback_selected":fallback_selected,"fallback_command_sent_to_plant":fallback_command_sent,
+                 "fallback_same_domain_margin":margin if fallback_selected and np.isfinite(margin) else None,
+                 "fallback_same_domain_certified":bool(fallback_selected and margin>=-1e-10),
                  "valve_command":u_cmd.tolist(),"valve_executed":actual_u.tolist(),"post_shield_attack":post.tolist(),
                  "shield_intervened":bool(intervened),"shield_feasible":bool(shield_feasible),
                  "actuator_saturated":bool(np.any((u_cmd+post<0)|(u_cmd+post>1))),
