@@ -8,8 +8,10 @@ on:
       - 'experiments/matlab/aefc_ieee39_full_grid_sensor_insertion_pilot_v1.m'
       - 'experiments/matlab/aefc_ieee39_generator_measurement_bus_named_runtime_probe_v3.m'
       - 'experiments/matlab/aefc_ieee39_trusted_measurement_error_validation_v1.m'
+      - 'experiments/audit/aefc_ieee39_full_grid_sensor_insertion_plan_v1.py'
       - 'experiments/audit/aefc_ieee39_trusted_measurement_error_validation_audit_v1.py'
 permissions:
+  actions: read
   contents: read
 jobs:
   trusted_measurement_simulation_evidence:
@@ -25,6 +27,27 @@ jobs:
           release: R2024b
           products: Simulink Simscape Simscape_Electrical
           cache: true
+      - name: Download topology and terminal-current source maps used by the frozen insertion plan
+        uses: actions/download-artifact@v4
+        with:
+          name: TDSC-R1-native-IEEE39-busbar-port-component-map-v2
+          run-id: 45928516528
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/busbar_component_map
+      - uses: actions/download-artifact@v4
+        with:
+          name: TDSC-R1-IEEE39-123-bus-port-current-variable-map-v2
+          run-id: 45928276856
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/current_variable_map
+      - name: Rebuild topology-grounded 133-sensor insertion plan
+        run: |
+          set -euo pipefail
+          python experiments/audit/aefc_ieee39_full_grid_sensor_insertion_plan_v1.py
+          mkdir -p artifacts/full_grid_sensor_plan/results/ieee39_safety_mapping
+          cp results/ieee39_safety_mapping/full_grid_sensor_insertion_plan_v1.json artifacts/full_grid_sensor_plan/results/ieee39_safety_mapping/
       - name: Build native IEEE39 model and acquire full-grid sensor plus generator channel evidence
         uses: matlab-actions/run-command@v3
         with:
