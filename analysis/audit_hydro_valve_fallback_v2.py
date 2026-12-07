@@ -23,6 +23,8 @@ def main():
     root=Path(args.input)
     out=root/"G_fallback_audit"
     out.mkdir(parents=True,exist_ok=True)
+    cfg=json.loads((root/"frozen_config.json").read_text(encoding="utf-8"))
+    attack_bound=float(cfg["command_attack_bound"])
     summary=list(csv.DictReader((root/"summary.csv").open(encoding="utf-8-sig",newline="")))
     summary_map={(r["scenario"],r["method"],int(r["seed"])):r for r in summary}
     if len(summary)!=560:
@@ -54,8 +56,11 @@ def main():
                             raise RuntimeError(f"{fp} t={r['t']}: infeasible shield did not mark fallback_selected")
                         if not bool(r.get("fallback_command_sent_to_plant",False)):
                             raise RuntimeError(f"{fp} t={r['t']}: fallback command not marked as sent")
-                        if maxdiff(r["valve_command"],r["backup_command"])>1e-12:
-                            raise RuntimeError(f"{fp} t={r['t']}: final command differs from recorded backup command")
+                        expected_backup=[min(1.0-attack_bound,max(attack_bound,float(v))) for v in r["backup_command"]]
+                        if maxdiff(r["valve_command"],expected_backup)>1e-12:
+                            raise RuntimeError(f"{fp} t={r['t']}: final command differs from projected backup command")
+                        if maxdiff(r["shield_return_command"],expected_backup)>1e-12:
+                            raise RuntimeError(f"{fp} t={r['t']}: shield fallback return differs from projected backup command")
                         if maxdiff(r["valve_command"],r["shield_return_command"])>1e-12:
                             raise RuntimeError(f"{fp} t={r['t']}: final command differs from shield fallback return")
                         margin=float(r["fallback_same_domain_margin"])
@@ -72,7 +77,7 @@ def main():
                         post_nonzero+=int(attacked)
                         safe_fallback+=int(bool(r["state_safe"]))
                         unsafe_fallback+=int(not bool(r["state_safe"]))
-                        if any(float(v)<-EPS or float(v)>1+EPS for v in r["valve_command"]):
+                        if any(float(v)<attack_bound-EPS or float(v)>1.0-attack_bound+EPS for v in r["valve_command"]):
                             raise RuntimeError(f"{fp} t={r['t']}: fallback command outside actuator box")
                     else:
                         if bool(r.get("fallback_selected",False)) or bool(r.get("fallback_command_sent_to_plant",False)):
