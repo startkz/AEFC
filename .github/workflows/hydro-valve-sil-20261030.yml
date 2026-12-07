@@ -46,13 +46,13 @@ jobs:
           name: hydro-valve-sil-${{ matrix.seed_start }}-seeds20-native-traces-and-independent-audit
           path: |
             results/hydro_valve_sil_${{ matrix.seed_start }}/frozen_config.json
-            results/hydro_valve_sil_20261030/manifest.json
-            results/hydro_valve_sil_20261030/summary.csv
-            results/hydro_valve_sil_20261030/aggregate_by_method_scenario.csv
-            results/hydro_valve_sil_20261030/per_seed_metrics.csv
-            results/hydro_valve_sil_20261030/paired_effects.csv
-            results/hydro_valve_sil_20261030/audit_report.json
-            results/hydro_valve_sil_20261030/audit_summary.md
-            results/hydro_valve_sil_20261030/raw-traces.tar.gz
-            results/hydro_valve_sil_20261030/raw-traces.sha256
+            results/hydro_valve_sil_${{ matrix.seed_start }}/manifest.json
+            results/hydro_valve_sil_${{ matrix.seed_start }}/summary.csv
+            results/hydro_valve_sil_${{ matrix.seed_start }}/aggregate_by_method_scenario.csv
+            results/hydro_valve_sil_${{ matrix.seed_start }}/per_seed_metrics.csv
+            results/hydro_valve_sil_${{ matrix.seed_start }}/paired_effects.csv
+            results/hydro_valve_sil_${{ matrix.seed_start }}/audit_report.json
+            results/hydro_valve_sil_${{ matrix.seed_start }}/audit_summary.md
+            results/hydro_valve_sil_${{ matrix.seed_start }}/raw-traces.tar.gz
+            results/hydro_valve_sil_${{ matrix.seed_start }}/raw-traces.sha256
           retention-days: 90
