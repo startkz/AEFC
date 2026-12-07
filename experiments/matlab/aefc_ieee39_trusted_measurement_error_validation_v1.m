@@ -1,3 +1,4 @@
+% Workflow trigger: rerun with frozen topology-map artifacts and 133-sensor plan restored.
 function aefc_ieee39_trusted_measurement_error_validation_v1
 % Simulation-only validation of authenticated ingress and bounded direct
 % measurement intervals on the 133-sensor IEEE39 instrumentation pilot.
