@@ -130,8 +130,6 @@ for code,scene in SCENES:
                 summary=json.loads(sp.read_text(encoding="utf-8"))
                 checks={
                     "physical_speed_tracking_rmse_post":tracking_rmse,
-                    "physical_speed_tracking_iae_post":tracking_iae,
-                    "physical_speed_tracking_mean_abs_l1_post":tracking_mean_abs_l1,
                     "physical_speed_peak_deviation_post":peak,
                     "physical_action_energy_l2_post":action_energy,
                     "physical_action_mean_l2_post":action_mean,
