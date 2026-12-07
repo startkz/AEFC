@@ -1,4 +1,5 @@
 name: AEFC D anchor ablation and independent control utility exploratory v1
+# AUDIT_ONLY: commits with this message prefix skip native jobs and audit the preserved original run.
 on:
   workflow_dispatch:
   push:
