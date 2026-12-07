@@ -291,20 +291,65 @@ try
     info.sqrt_block_substitution_paths=sqrtBlocks;
     info.sqrt_block_input_topology=traceSqrtInputTopology(sqrtBlocks);
     info.sqrt_block_input_topology_count=numel(sqrtBlocks);
-    info.sqrt_block_linearization='exact derivative d(sqrt(u))/du = 1/(2*sqrt(u)); nonpositive operating-point inputs are logged and rejected';
-    [sys,linop,linfo]=linearize(model,io,4.90,blocksub,linOpts);
-    sqrtDiagnostics=readJsonLines(sqrtDiagPath);
+    info.sqrt_block_linearization='exact derivative d(sqrt(u))/du = 1/(2*sqrt(u)); only strictly positive finite operating-point inputs are accepted';
+    info.sqrt_block_output_topology=traceSqrtOutputTopology(sqrtBlocks);
+    info.sqrt_block_output_topology_count=numel(sqrtBlocks);
+    % At t=4.90 s the ten AVR Sqrt inputs were zero. Search the native
+    % trajectory, first before the scheduled fault and then after fault
+    % clearance. No epsilon smoothing or altered plant equation is allowed.
+    candidateTimes=[4.90 4.95 4.99 5.11 5.50 6.00 8.00 9.50];
+    attempts=repmat(struct('time_s',NaN,'linearize_returned',false, ...
+        'sqrt_record_count',0,'all_inputs_positive_finite',false, ...
+        'minimum_sqrt_input',NaN,'maximum_exact_derivative',NaN, ...
+        'error_id','','error_message',''),numel(candidateTimes),1);
+    selectedTime=NaN; sqrtDiagnostics=struct([]);
+    for candidateIndex=1:numel(candidateTimes)
+        if exist(sqrtDiagPath,'file')==2,delete(sqrtDiagPath);end
+        attempts(candidateIndex).time_s=candidateTimes(candidateIndex);
+        try
+            [candidateSys,candidateLinop,candidateLinfo]= ...
+                linearize(model,io,candidateTimes(candidateIndex),blocksub,linOpts);
+            attempts(candidateIndex).linearize_returned=true;
+        catch candidateError
+            attempts(candidateIndex).error_id=candidateError.identifier;
+            attempts(candidateIndex).error_message=candidateError.message;
+        end
+        candidateDiagnostics=struct([]);
+        if exist(sqrtDiagPath,'file')==2
+            try,candidateDiagnostics=readJsonLines(sqrtDiagPath);catch,end
+        end
+        attempts(candidateIndex).sqrt_record_count=numel(candidateDiagnostics);
+        candidateValid=numel(candidateDiagnostics)==numel(sqrtBlocks) && ...
+            all(arrayfun(@(q)q.input_all_finite && q.input_all_positive && ...
+                q.jacobian_valid && isfinite(str2double(q.gain_text)),candidateDiagnostics));
+        attempts(candidateIndex).all_inputs_positive_finite=candidateValid;
+        if ~isempty(candidateDiagnostics)
+            attempts(candidateIndex).minimum_sqrt_input=min([candidateDiagnostics.input_min]);
+            gains=cellfun(@str2double,{candidateDiagnostics.gain_text});
+            attempts(candidateIndex).maximum_exact_derivative=max(gains);
+        end
+        if candidateValid && attempts(candidateIndex).linearize_returned
+            selectedTime=candidateTimes(candidateIndex);
+            sys=candidateSys; linop=candidateLinop; linfo=candidateLinfo;
+            sqrtDiagnostics=candidateDiagnostics;
+            break;
+        end
+    end
+    info.sqrt_operating_point_candidate_times_s=candidateTimes;
+    info.sqrt_operating_point_search_attempts=attempts;
+    info.selected_operating_point_time_s=selectedTime;
     info.sqrt_block_linearization_diagnostics=sqrtDiagnostics;
     info.sqrt_block_linearization_count=numel(sqrtDiagnostics);
     info.sqrt_block_operating_points_all_positive= ...
-        numel(sqrtDiagnostics)==numel(sqrtBlocks) && ...
-        all(arrayfun(@(q)q.input_all_finite && q.input_all_positive && q.jacobian_valid,sqrtDiagnostics));
-    assert(info.sqrt_block_operating_points_all_positive, ...
-        'AEFC:NonPositiveSqrtOperatingPoint', ...
-        'At least one AVR Sqrt block has a nonpositive or nonfinite operating-point input; its diagnostic-only placeholder gain is not accepted.');
+        ~isempty(sqrtDiagnostics) && numel(sqrtDiagnostics)==numel(sqrtBlocks) && ...
+        all(arrayfun(@(q)q.input_all_finite && q.input_all_positive && q.jacobian_valid, sqrtDiagnostics));
+    assert(isfinite(selectedTime) && info.sqrt_block_operating_points_all_positive, ...
+        'AEFC:NoRegularSqrtOperatingPoint', ...
+        'No searched native trajectory snapshot produced ten strictly positive finite AVR Sqrt inputs; no state-space model is accepted.');
     [A,B,C,D]=ssdata(sys);
     info.linearization_success=true;
-    info.linearization_method='linearize at 4.90-s pre-fault operating-point snapshot with exact AVR Sqrt block Jacobians; local solver disabled in-memory';
+    info.linearization_method=sprintf(['linearize at native trajectory snapshot t=%.6g s with exact AVR Sqrt block Jacobians; ' ...
+        'local solver disabled only in disposable analysis copy'],selectedTime);
     info.state_dimension=size(A,1);
     info.input_dimension=size(B,2);
     info.output_dimension=size(C,1);
@@ -683,6 +728,39 @@ end
 
 function v=getfielddef(s,n,d)
 if isfield(s,n),v=s.(n);else,v=d;end
+end
+
+
+function records=traceSqrtOutputTopology(blocks)
+% Record direct destinations of each native AVR Sqrt output. This is a
+% structural diagnostic only; it does not imply that the block is removable.
+records=repmat(struct('block','','output_port',1,'destinations',[]),numel(blocks),1);
+for k=1:numel(blocks)
+    blockPath=char(blocks{k});
+    ph=get_param(blockPath,'PortHandles');
+    destinations=struct('block','','block_type','','mask_type','', ...
+        'reference_block','','input_port',0);
+    if isempty(ph.Outport) || numel(ph.Outport)<1
+        records(k).block=blockPath; records(k).destinations=destinations([]); continue;
+    end
+    lineHandle=get_param(ph.Outport(1),'Line');
+    if isempty(lineHandle) || all(double(lineHandle)==-1)
+        records(k).block=blockPath; records(k).destinations=destinations([]); continue;
+    end
+    dstPorts=get_param(lineHandle,'DstPortHandle');
+    dstPorts=dstPorts(:);
+    for j=1:numel(dstPorts)
+        if ~isfinite(double(dstPorts(j))) || double(dstPorts(j))<=0, continue; end
+        dstBlock=char(get_param(dstPorts(j),'Parent'));
+        q=struct('block',dstBlock,'block_type',safeget(dstBlock,'BlockType'), ...
+            'mask_type',safeget(dstBlock,'MaskType'), ...
+            'reference_block',safeget(dstBlock,'ReferenceBlock'), ...
+            'input_port',double(get_param(dstPorts(j),'PortNumber')));
+        destinations(end+1)=q; %#ok<AGROW>
+    end
+    records(k).block=blockPath;
+    records(k).destinations=destinations(2:end);
+end
 end
 
 function rows=traceSqrtInputTopology(blocks)
