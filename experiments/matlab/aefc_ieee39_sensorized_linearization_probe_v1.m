@@ -91,19 +91,31 @@ try
             'AEFC:SensorizedLinInputPort','Native injection sum %s lacks input port 2.', ...
             inputPointBlocks{k});
     end
-    % Store logical I/O specifications only. Do NOT create linio objects yet:
-    % subsequent model/solver reconfiguration can invalidate port handles.
+    % linio(block,port,'input') refers to an OUTPUT port of block, not
+    % an input port of the native Sum block. Insert unity-gain blocks in the
+    % four shield-correction signal branches so the perturbation point is a
+    % valid, nonvirtual output signal exactly at Sum input port 2.
+    inputInjectionGainBlocks=cell(4,1);
+    inputInjectionGainMetadata=repmat(struct('sum_block','','sum_input_port',2, ...
+        'source_block','','source_output_port',0,'gain_block','','gain_value',1, ...
+        'gain_output_port',1),4,1);
+    for k=1:4
+        [inputInjectionGainBlocks{k},inputInjectionGainMetadata(k)]= ...
+            insertLinearizationInjectionGain(inputPointBlocks{k},k);
+    end
     ioBlockPaths=cell(0,1); ioPortNumbers=zeros(0,1); ioTypes=cell(0,1);
     for k=1:4
-        ioBlockPaths{k,1}=inputPointBlocks{k};
-        ioPortNumbers(k,1)=2;
+        ioBlockPaths{k,1}=inputInjectionGainBlocks{k};
+        ioPortNumbers(k,1)=1;
         ioTypes{k,1}='input';
     end
     info.input_point_block_paths=inputPointBlocks;
     info.input_point_port_numbers=2*ones(4,1);
     info.shield_correction_sum_input_port_numbers=2*ones(4,1);
     info.input_point_semantics= ...
-        'Independent additive perturbation at native +++ Sum input port 2 (shield correction); port 1 is reference and port 3 is attack.';
+        'Independent additive perturbation at the output of a unity-gain block inserted in the signal branch feeding native +++ Sum input port 2; the native plant signal is unchanged.';
+    info.input_injection_gain_blocks=inputInjectionGainBlocks;
+    info.input_injection_gain_metadata=inputInjectionGainMetadata;
     outputMap=repmat(struct('output_point_index',0,'output_scalar_start',0, ...
         'output_scalar_end',0,'sensor_id',0,'sensor_type','','variable_name','', ...
         'unit','','bus_section','','logical_bus','','component','', ...
@@ -227,8 +239,9 @@ try
         numel(ioBlockPaths),1);
     for k=1:numel(ioBlockPaths)
         ph=get_param(ioBlockPaths{k},'PortHandles');
-        if strcmpi(ioTypes{k},'input'), portList=ph.Inport;
-        else, portList=ph.Outport; end
+        % linio always addresses the selected block OUTPUT port; Type='input'
+        % means input perturbation at that output signal.
+        portList=ph.Outport;
         pn=ioPortNumbers(k);
         valid=(pn>=1 && pn<=numel(portList) && isfinite(double(portList(pn))) && double(portList(pn))>0);
         ioPortDiagnostics(k)=struct('block_path',ioBlockPaths{k}, ...
@@ -236,8 +249,8 @@ try
             'port_handle',double(portList(min(max(pn,1),numel(portList)))), ...
             'available_port_count',numel(portList),'port_handle_valid',valid);
         assert(valid,'AEFC:SensorizedLinIOPortInvalid', ...
-            'Linearization I/O %s port %d is invalid after model update (available ports: %d).', ...
-            ioBlockPaths{k},pn,numel(portList));
+            'Linearization I/O output port %d on %s is invalid after model update (available output ports: %d).', ...
+            pn,ioBlockPaths{k},numel(portList));
     end
     info.linearization_io_port_diagnostics=ioPortDiagnostics;
     info.linearization_io_refresh_after_model_update=true;
@@ -455,6 +468,41 @@ fprintf('IEEE39 sensorized linearization: %s; state dimension=%d; outputs=%d; ma
     getfielddef(info,'output_dimension',0), ...
     getfielddef(info,'coordinates_mapped_to_op_block',0), ...
     getfielddef(info,'state_dimension',0),info.full_network_safety_certified);
+end
+
+
+function [gainPath,meta]=insertLinearizationInjectionGain(sumPath,k)
+% Insert a unity-gain nonvirtual block in the existing correction branch.
+% The resulting Gain output is a valid linio input-perturbation location.
+ph=get_param(sumPath,'PortHandles');
+assert(numel(ph.Inport)>=2,'AEFC:SensorizedLinInputPort', ...
+    'Native injection sum %s lacks input port 2.',sumPath);
+dstPort=ph.Inport(2);
+lineHandle=get_param(dstPort,'Line');
+assert(~isempty(lineHandle)&&all(double(lineHandle)~=-1), ...
+    'AEFC:SensorizedLinInputLine','Native correction input of %s is not connected.',sumPath);
+srcPort=get_param(lineHandle,'SrcPortHandle');
+assert(isscalar(srcPort)&&double(srcPort)>0, ...
+    'AEFC:SensorizedLinInputSource','Cannot resolve source port for %s input 2.',sumPath);
+parent=get_param(sumPath,'Parent');
+gainName=sprintf('AEFC_LINIO_INJ_%02d',k);
+gainPath=[parent '/' gainName];
+if getSimulinkBlockHandle(gainPath)>0, delete_block(gainPath); end
+pos=get_param(sumPath,'Position');
+gainPos=[max(10,pos(1)-90),pos(2)+5,max(50,pos(1)-50),pos(2)+25];
+add_block('simulink/Math Operations/Gain',gainPath,'Gain','1', ...
+    'Position',gainPos,'MakeNameUnique','off');
+gph=get_param(gainPath,'PortHandles');
+assert(numel(gph.Inport)==1&&numel(gph.Outport)==1, ...
+    'AEFC:SensorizedLinGainPorts','Inserted unity-gain block has unexpected ports.');
+% Delete only the selected source-to-Sum branch; preserve any other branches.
+delete_line(parent,srcPort,dstPort);
+add_line(parent,srcPort,gph.Inport(1),'autorouting','on');
+add_line(parent,gph.Outport(1),dstPort,'autorouting','on');
+meta=struct('sum_block',sumPath,'sum_input_port',2, ...
+    'source_block',char(get_param(srcPort,'Parent')), ...
+    'source_output_port',double(get_param(srcPort,'PortNumber')), ...
+    'gain_block',gainPath,'gain_value',1,'gain_output_port',1);
 end
 
 function records=findSolverConfigurationBlocks(model)
