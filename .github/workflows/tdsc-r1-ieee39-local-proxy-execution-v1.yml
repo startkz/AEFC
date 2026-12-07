@@ -24,7 +24,7 @@ jobs:
       - name: Run paired native IEEE39 local-proxy gate-to-execution replay
         uses: matlab-actions/run-command@v3
         with:
-          command: addpath('experiments/matlab'); aefc_ieee39_bootstrap; aefc_ieee39_build_stress; aefc_ieee39_stress_recovery('stress_execution')
+          command: addpath('matlab_r2024b'); addpath('experiments/matlab'); aefc_ieee39_bootstrap; aefc_ieee39_build_stress; aefc_ieee39_stress_recovery('stress_execution')
       - name: Independently audit gate, one-step proxy, and actual Pref delivery
         shell: bash
         run: |
