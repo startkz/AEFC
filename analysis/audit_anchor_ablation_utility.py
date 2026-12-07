@@ -51,7 +51,7 @@ rows=[]
 for code,scene in SCENES:
     for start in SHARDS:
         artifact=ROOT/f"AEFC-AnchorAblation-{scene}-{start}"
-        d=artifact/"results"/"p0_native_v3_anchor_ablation"/f"scenario_{code}"/f"seeds_{start}_{start+9}"
+        d=artifact/f"scenario_{code}"/f"seeds_{start}_{start+9}"
         if not d.is_dir():
             raise RuntimeError(f"Missing shard directory: {d}")
         manifest=json.loads((d/"manifest.json").read_text(encoding="utf-8"))
@@ -108,7 +108,8 @@ for code,scene in SCENES:
                         raise RuntimeError(f"Action L2 mismatch {fp} line {i}")
                 post_z=z[POST:]; post_u=u[POST:]
                 tracking_rmse=math.sqrt(sum(float(v)**2 for row in post_z for v in row)/(len(post_z)*4))
-                tracking_iae=mean(sum(abs(float(v)) for v in row) for row in post_z)
+                tracking_iae=trapz([sum(abs(float(v)) for v in row) for row in post_z],times[POST:])
+                tracking_mean_abs_l1=mean(sum(abs(float(v)) for v in row) for row in post_z)
                 peak=max(speed_linf[POST:])
                 action_energy=trapz([sum(float(v)**2 for v in row) for row in post_u],times[POST:])
                 action_mean=mean(action_l2[POST:])
@@ -130,10 +131,17 @@ for code,scene in SCENES:
                 checks={
                     "physical_speed_tracking_rmse_post":tracking_rmse,
                     "physical_speed_tracking_iae_post":tracking_iae,
+                    "physical_speed_tracking_mean_abs_l1_post":tracking_mean_abs_l1,
                     "physical_speed_peak_deviation_post":peak,
                     "physical_action_energy_l2_post":action_energy,
                     "physical_action_mean_l2_post":action_mean,
                 }
+                # The first native script version labelled mean per-sample L1 as IAE.
+                # Preserve that legacy summary value separately; the integrated IAE
+                # below is recomputed from the complete raw trace using physical time.
+                legacy_l1=fnum(summary,"physical_speed_tracking_iae_post")
+                if not math.isfinite(legacy_l1) or abs(legacy_l1-tracking_mean_abs_l1)>1e-8:
+                    raise RuntimeError(f"{fp}: legacy mean-L1 summary mismatch")
                 for key,value in checks.items():
                     recorded=fnum(summary,key)
                     if not math.isfinite(recorded) or abs(recorded-value)>1e-8:
@@ -141,6 +149,7 @@ for code,scene in SCENES:
                 rows.append(dict(scenario=scene,method=method,seed=seed,
                     physical_speed_tracking_rmse_post=tracking_rmse,
                     physical_speed_tracking_iae_post=tracking_iae,
+                    physical_speed_tracking_mean_abs_l1_post=tracking_mean_abs_l1,
                     physical_speed_peak_deviation_post=peak,
                     physical_action_energy_l2_post=action_energy,
                     physical_action_mean_l2_post=action_mean,
@@ -158,7 +167,7 @@ with (OUT/"per_seed.csv").open("w",newline="",encoding="utf-8") as f:
     w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
 
 metrics=("physical_speed_tracking_rmse_post","physical_speed_tracking_iae_post",
-         "physical_speed_peak_deviation_post","physical_action_energy_l2_post",
+         "physical_speed_tracking_mean_abs_l1_post","physical_speed_peak_deviation_post","physical_action_energy_l2_post",
          "physical_action_mean_l2_post","theta_error_final")
 summary=[]
 for scene in ("clean","joint"):
@@ -214,6 +223,8 @@ with (OUT/"paired_effects.csv").open("w",newline="",encoding="utf-8") as f:
 
 audit={
  "status":"PASS_FULL_TRACE_AUDIT" if len(rows)==160 else "INCOMPLETE",
+ "artifact_layout":"GitHub Actions download-artifact v4; artifact root contains scenario_<code>/seeds_<start>_<end>",
+ "metric_correction":"physical_speed_tracking_iae_post is recomputed as trapezoidal integral of the four-channel normalized absolute speed deviation; the run-level field with this name was a legacy mean-per-sample L1 and is retained separately as physical_speed_tracking_mean_abs_l1_post",
  "episodes":len(rows),"samples_per_episode":SAMPLES,"total_samples":len(rows)*SAMPLES,
  "seeds":"120..139 exploratory only","holdout_seeds_80_119_untouched":True,
  "scenarios":["clean","joint"],"methods":list(METHODS),

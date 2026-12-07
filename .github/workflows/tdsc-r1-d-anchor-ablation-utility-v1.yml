@@ -13,6 +13,7 @@ permissions:
   contents: read
 jobs:
   native:
+    if: ${{ github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'AUDIT_ONLY:') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     strategy:
@@ -62,8 +63,27 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Wait for the native matrix artifacts from the original exploratory run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 80); do
+            payload=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/47778535066")
+            status=$(python -c 'import json,sys; print(json.load(sys.stdin)["status"])' <<< "$payload")
+            if [ "$status" = "completed" ]; then
+              echo "Original native matrix completed; collecting all available shard artifacts."
+              break
+            fi
+            sleep 30
+          done
+          test "${status:-}" = "completed"
       - uses: actions/download-artifact@v4
         with:
+          run-id: 47778535066
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           pattern: AEFC-AnchorAblation-*
           merge-multiple: false
           path: results/p0_anchor_ablation_download
