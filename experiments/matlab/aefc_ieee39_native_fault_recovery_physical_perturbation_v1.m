@@ -1,4 +1,4 @@
-function aefc_ieee39_native_fault_recovery_physical_perturbation_v1
+function aefc_ieee39_native_fault_recovery_physical_perturbation_v1(seedStart,seedEnd)
 % Exploratory paired Bus16 physical recovery under seed-indexed fault-impedance variation.
 % AEFC-Full uses ExploratoryMode=1; this is empirical efficacy only, NOT a safety certificate.
 % Offline Simscape logs are an evaluation oracle and are not controller inputs.
@@ -40,9 +40,12 @@ if exist(outRoot,'dir')==7 && ~isempty(dir(fullfile(outRoot,'**','*.jsonl')))
  error('AEFC:Overwrite','Refuse to overwrite prior native fault trajectories');
 end
 if ~exist(outRoot,'dir'),mkdir(outRoot);end
-methods=p.methods;codes=p.method_codes;seedList=double(p.exploratory_seeds(:));
-assert(numel(methods)==2 && numel(codes)==2 && numel(seedList)==20, ...
- 'AEFC:PhysicalPerturbationShape','Expected two methods and twenty paired exploratory seeds.');
+methods=p.methods;codes=p.method_codes;seedAll=double(p.exploratory_seeds(:));
+assert(ismember(seedStart,[200 210]) && seedEnd==seedStart+9, ...
+ 'AEFC:PhysicalPerturbationShard','Only shards 200:209 and 210:219 are permitted.');
+seedList=seedAll(seedAll>=seedStart & seedAll<=seedEnd);
+assert(numel(methods)==2 && numel(codes)==2 && numel(seedList)==10, ...
+ 'AEFC:PhysicalPerturbationShape','Expected two methods and ten paired exploratory seeds per shard.');
 assert(all(isfinite(seedList)) && numel(unique(seedList))==numel(seedList), ...
  'AEFC:PhysicalPerturbationSeeds','Exploratory seeds must be finite and unique.');
 assert(any(strcmp(methods,'AEFC-Full')) && any(strcmp(methods,'Supervisor-only')), ...

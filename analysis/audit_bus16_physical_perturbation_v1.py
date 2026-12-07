@@ -43,7 +43,7 @@ for start in SHARDS:
         if len(trace)!=481:raise RuntimeError(f"{trace_path} has {len(trace)} points, expected 481")
         tt=[float(x["time"]) for x in trace]
         if any(tt[i]>=tt[i+1] for i in range(len(tt)-1)):raise RuntimeError("Non-monotone trace")
-        bus=[max(float(v) for v in x["bus_relative_max_deviation"] if v is not None) for x in trace]
+        bus=[float(x["bus_relative_max_deviation"]) for x in trace]
         speed=[float(x["all_ten_speed_normalized"]) for x in trace]
         fault_mask=[5.0-1e-10<=t<=5.1+1e-10 for t in tt]
         post_idx=[i for i,t in enumerate(tt) if t>=POST-1e-10]
@@ -57,8 +57,8 @@ for start in SHARDS:
         else:recovery_status="RIGHT_CENSORED";rec_time=STOP-POST
         added=[x.get("delivered_pref_correction",[0,0,0,0]) for x in trace]
         added_norm=[math.sqrt(sum(float(v)*float(v) for v in row)) for row in added]
-        pref_res=[max(abs(float(a)-float(b)) for a,b in zip(x.get("delivered_pref_correction",[0]*4),
-                    x.get("shield_action",[0]*4))) for x in trace]
+        pref_res=[max(abs(float(a)-float(b)-float(c)) for a,b,c in zip(x.get("delivered_pref_correction",[0]*4),
+                    x.get("shield_action",[0]*4),x.get("post_shield_attack",[0]*4))) for x in trace]
         # post-fault physical utility and execution cost
         post_bus=[bus[i] for i in post_idx];post_speed=[speed[i] for i in post_idx]
         post_action=[added_norm[i] for i in post_idx]
@@ -87,11 +87,9 @@ for start in SHARDS:
         }
         if row["max_pref_interposition_residual"]>1e-6 or row["pref_identity_max_residual_recomputed"]>1e-6:
             raise RuntimeError(f"Pref interposition identity failed: {key}")
-        if abs(row["max_added_pref_correction"]-max(added_norm))>0.1:
-            # max_added_pref_correction is componentwise infinity norm, while
-            # trace norm is L2; the componentwise maximum must not exceed L2.
-            if row["max_added_pref_correction"]>max(added_norm)+1e-6:
-                raise RuntimeError(f"Added Pref correction summary inconsistent: {key}")
+        component_peak=max(abs(float(v)) for x in added for v in x)
+        if abs(row["max_added_pref_correction"]-component_peak)>1e-8:
+            raise RuntimeError(f"Added Pref correction componentwise peak mismatch: {key}")
         episodes[key]=row
 assert len(episodes)==40,f"Expected 40 paired episodes, got {len(episodes)}"
 # Pair identity and actual physical perturbation variation.
