@@ -15,7 +15,7 @@ permissions:
   contents: read
 jobs:
   native:
-    if: ${{ github.event_name != 'push' || (!startsWith(github.event.head_commit.message, 'AUDIT_ONLY:') && !startsWith(github.event.head_commit.message, 'GATE_UNIT:')) }}
+    if: ${{ github.event_name != 'push' || (!startsWith(github.event.head_commit.message, 'AUDIT_ONLY:') && !startsWith(github.event.head_commit.message, 'GATE_UNIT:') && !startsWith(github.event.head_commit.message, 'GATE_UNIT_FIX:')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -69,7 +69,7 @@ jobs:
           retention-days: 90
 
   gate_unit:
-    if: ${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'GATE_UNIT:') }}
+    if: ${{ github.event_name == 'push' && (startsWith(github.event.head_commit.message, 'GATE_UNIT:') || startsWith(github.event.head_commit.message, 'GATE_UNIT_FIX:')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -82,7 +82,7 @@ jobs:
       - name: Exercise synthetic clean, stale/forged and out-of-domain controller cases
         uses: matlab-actions/run-command@v3
         with:
-          command: addpath('matlab_r2024b'); addpath('experiments/matlab'); aefc_ieee39_bootstrap; aefc_ieee39_controller_gate_unit_probe_v1
+          command: addpath('experiments/matlab'); aefc_ieee39_controller_gate_unit_probe_v1
       - name: Independently audit risk-gate and local proxy branch outcomes
         run: python analysis/audit_ieee39_controller_gate_unit_probe_v1.py
       - uses: actions/upload-artifact@v4
