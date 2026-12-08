@@ -116,13 +116,17 @@ methods(Access=protected)
         obj.belief=beliefNow;
         discrepancy=norm(obsReceived-beliefNow,2);
         backupProxy=obj.clipVec(-0.05*(obj.Bn')*zLocal,c.action_limit);
+        gateFallbackSelected=false;
+        proposalBeforeGate=backupProxy;
         if mc==8
             proposal=backupProxy;
+            proposalBeforeGate=proposal;
             gateAllowed=false;
             risk=0;dangerous=false;adaptAccepted=false;
             trust=1;
         else
             proposal=obj.clipVec(-0.20*(obj.Bn')*beliefNow+1.5*obj.theta,c.action_limit);
+            proposalBeforeGate=proposal;
             pred=beliefNow+obj.Bn*proposal;
             safetyShortfall=max(0,max(abs(pred))-0.85);
             recoveryShortfall=max(0,max(abs(beliefNow))-c.normalized_recovery_limit);
@@ -133,7 +137,10 @@ methods(Access=protected)
                         (trust>=c.gate.q_min);
             dangerous=max(abs(pred))>c.normalized_safe_limit;
             if any(mc==[1 2 4]),gateAllowed=true;end
-            if ~gateAllowed,proposal=backupProxy;end
+            if ~gateAllowed
+                proposal=backupProxy;
+                gateFallbackSelected=true;
+            end
             % All compared methods retain identical terminal safety checker.
             g=agg;
             if norm(g,2)>c.adaptation.clip_norm
@@ -182,9 +189,11 @@ methods(Access=protected)
         end
         proxyRecordedMargin=-1e6;
         if isfinite(proxyMargin),proxyRecordedMargin=proxyMargin;end
-        intervention=norm(uShield-proposal,2);
+        % Measure intervention against the original policy proposal, before
+        % the risk gate may replace it with the PLC-local backup candidate.
+        intervention=norm(uShield-proposalBeforeGate,2);
         released=status>0;
-        backupUsed=released && (status==2 || status==3 || mc==8);
+        backupUsed=released && (gateFallbackSelected || status==2 || status==3 || mc==8);
         % Full-state coverage flags stay 0: four speeds cannot certify the
         % native power-network safety set.  Strict no-release means only
         % null additional Pref correction; original generator PI loops remain.

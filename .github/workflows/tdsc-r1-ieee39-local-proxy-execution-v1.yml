@@ -8,11 +8,14 @@ on:
       - 'experiments/matlab/aefc_ieee39_stress_recovery.m'
       - 'analysis/audit_ieee39_local_proxy_execution_v1.py'
       - 'docs/TDSC_R1_C_LOCAL_PROXY_EXECUTION_PROTOCOL_20261207.md'
+      - 'experiments/matlab/AEFCNativeController.m'
+      - 'experiments/matlab/aefc_ieee39_controller_gate_unit_probe_v1.m'
+      - 'analysis/audit_ieee39_controller_gate_unit_probe_v1.py'
 permissions:
   contents: read
 jobs:
   native:
-    if: ${{ github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'AUDIT_ONLY:') }}
+    if: ${{ github.event_name != 'push' || (!startsWith(github.event.head_commit.message, 'AUDIT_ONLY:') && !startsWith(github.event.head_commit.message, 'GATE_UNIT:')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -62,5 +65,30 @@ jobs:
         with:
           name: TDSC-R1-IEEE39-local-proxy-execution-audit-${{ github.sha }}
           path: results/p0_local_proxy_execution_download/C_local_proxy_execution_audit/
+          if-no-files-found: warn
+          retention-days: 90
+
+  gate_unit:
+    if: ${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'GATE_UNIT:') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2024b
+          products: Simulink
+          cache: true
+      - name: Exercise synthetic clean, stale/forged and out-of-domain controller cases
+        uses: matlab-actions/run-command@v3
+        with:
+          command: addpath('matlab_r2024b'); addpath('experiments/matlab'); aefc_ieee39_bootstrap; aefc_ieee39_controller_gate_unit_probe_v1
+      - name: Independently audit risk-gate and local proxy branch outcomes
+        run: python analysis/audit_ieee39_controller_gate_unit_probe_v1.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TDSC-R1-IEEE39-controller-gate-unit-probe-${{ github.sha }}
+          path: results/ieee39_controller_gate_unit_probe_v1/
           if-no-files-found: warn
           retention-days: 90
