@@ -1,0 +1,35 @@
+name: TDSC-R1 IEEE39 native AVR Sqrt operating-point trace probe v1
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/tdsc-r1-ieee39-stress-recovery-20261125]
+    paths:
+      - '.github/workflows/tdsc-r1-ieee39-sqrt-input-trace-v1.yml'
+      - 'experiments/matlab/aefc_ieee39_sqrt_input_trace_probe_v1.m'
+      - 'analysis/audit_ieee39_sqrt_input_trace_probe_v1.py'
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2024b
+          products: Simulink Simscape Simscape_Electrical
+          cache: true
+      - name: Capture native AVR Sqrt input trajectories with original local solver
+        uses: matlab-actions/run-command@v3
+        with:
+          command: addpath('matlab_r2024b'); addpath('experiments/matlab'); aefc_ieee39_bootstrap; aefc_ieee39_build_stress; aefc_ieee39_sqrt_input_trace_probe_v1
+      - name: Independently audit ten input traces and candidate operating points
+        run: python analysis/audit_ieee39_sqrt_input_trace_probe_v1.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TDSC-R1-IEEE39-AVR-Sqrt-input-trace-v1
+          path: results/ieee39_sqrt_input_trace_v1/
+          if-no-files-found: warn
+          retention-days: 90
