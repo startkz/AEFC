@@ -4,8 +4,7 @@ function aefc_ieee39_sqrt_input_trace_probe_v1
 % settings, or controller/attack logic are changed.
 repo=pwd;outDir=fullfile(repo,'results','ieee39_sqrt_input_trace_v1');
 if ~exist(outDir,'dir'),mkdir(outDir);end
-cfg=jsondecode(fileread(fullfile(repo,'configs','ieee39_unpriv_r1.json')));
-model=char(cfg.model);
+model='IEEE39BusSystem_AEFCStress'; % created by aefc_ieee39_build_stress, not the unprivileged base model named in the generic config.
 modelPath=fullfile(repo,'results','ieee39_r2024b',[model '.slx']);
 if exist(modelPath,'file')~=2,aefc_ieee39_build_stress;end
 load_system(modelPath);
