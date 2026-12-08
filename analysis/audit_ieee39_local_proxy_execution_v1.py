@@ -146,14 +146,28 @@ def main():
                 "bootstrap_replicates":BOOT})
     with (out/"C_paired_effects.csv").open("w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=list(paired[0]));w.writeheader();w.writerows(paired)
-    report={"status":"PASS_LOCAL_PROXY_GATE_TO_EXECUTION_AUDIT","episodes":len(per_seed),
+    total_dangerous=sum(int(x["dangerous_proposals"]) for x in per_seed)
+    total_gate_rejected=sum(int(x["dangerous_gate_rejected"]) for x in per_seed)
+    total_proxy_refusals=sum(int(x["proxy_refusals"]) for x in per_seed)
+    total_proxy_backup=sum(int(x["proxy_backup_used"]) for x in per_seed)
+    total_proxy_releases=sum(int(x["proxy_releases"]) for x in per_seed)
+    total_pref_attack_samples=sum(int(x["post_shield_attack_samples"]) for x in per_seed)
+    max_normalized_speed=max(max(abs(float(v)) for v in r["speed_normalized"]) for scene in SCENARIOS for method in METHODS for seed in SEEDS
+        for r in [json.loads(line) for line in (root/"scale_0.024"/scene/method/f"seed_{seed:02d}.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()])
+    gate_exercised=bool(total_dangerous or total_gate_rejected or total_proxy_refusals or total_proxy_backup)
+    status="PASS_GATE_TO_EXECUTION_AUDIT" if gate_exercised else "PASS_EXECUTION_INTERPOSITION_ONLY_GATE_NOT_EXERCISED"
+    report={"status":status,"episodes":len(per_seed),
         "samples_per_episode":SAMPLES,"total_samples":len(per_seed)*SAMPLES,
         "methods":list(METHODS),"scenarios":list(SCENARIOS),"seeds":list(SEEDS),
         "attack_scale":0.024,"post_shield_attack_upper":float(cfg["native_contract"]["post_shield_attack_upper"]),
         "full_state_certified_samples":sum(x["full_state_certified_samples"] for x in per_seed),
+        "dangerous_proposal_samples":total_dangerous,"dangerous_gate_rejections":total_gate_rejected,
+        "proxy_refusal_samples":total_proxy_refusals,"proxy_backup_samples":total_proxy_backup,
+        "proxy_release_samples":total_proxy_releases,"post_shield_attack_samples":total_pref_attack_samples,
+        "gate_exercised":gate_exercised,"maximum_observed_normalized_speed_deviation":max_normalized_speed,
         "one_step_local_proxy_only":True,"unvalidated_measurement_error_and_model_residual":True,
         "intersample_reachability_verified":False,"full_network_safety_certified":False,
-        "interpretation":"This audit validates the software/Simulink signal chain from risk gate through the four-speed affine proxy checker to the actually delivered Pref signal, under a held post-shield attack at the proxy's declared 0.024 upper bound. It does not validate the four-speed error/residual budgets, the full IEEE39 DAE, hold-interval/intersample reachability, or full-network safety."
+        "interpretation":"The native signal path and exact Pref interposition identity are audited under the held 0.024 post-shield attack. However, no dangerous proposal, gate rejection, proxy refusal, or proxy backup occurred in this run; therefore it does not demonstrate a functional risk-gate benefit or gate-triggered backup behavior. It does not validate the four-speed error/residual budgets, the full IEEE39 DAE, hold-interval/intersample reachability, or full-network safety."
     }
     (out/"C_audit_report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     print(json.dumps(report,indent=2,ensure_ascii=False))

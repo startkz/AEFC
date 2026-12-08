@@ -12,6 +12,7 @@ permissions:
   contents: read
 jobs:
   native:
+    if: ${{ github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'AUDIT_ONLY:') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -35,5 +36,31 @@ jobs:
         with:
           name: TDSC-R1-IEEE39-local-proxy-execution-v1
           path: results/ieee39_stress_r1/stress_execution/
+          if-no-files-found: warn
+          retention-days: 90
+
+  audit:
+    if: ${{ always() && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'AUDIT_ONLY:') }}
+    needs: native
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 47787837101
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: TDSC-R1-IEEE39-local-proxy-execution-v1
+          path: results/p0_local_proxy_execution_download
+      - name: Recompute gate-trigger status from frozen native traces
+        run: python analysis/audit_ieee39_local_proxy_execution_v1.py --input results/p0_local_proxy_execution_download
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TDSC-R1-IEEE39-local-proxy-execution-audit-${{ github.sha }}
+          path: results/p0_local_proxy_execution_download/C_local_proxy_execution_audit/
           if-no-files-found: warn
           retention-days: 90
