@@ -33,8 +33,12 @@ end
 set_param(model,'SignalLogging','on','SignalLoggingName','logsout','SimscapeLogType','none');
 candidateTimes=[4.90 4.95 4.99 5.11 5.50 6.00 8.00 9.50];
 in=Simulink.SimulationInput(model);
-in=in.setBlockParameter(ctrl,'MethodCode','8','ExploratoryMode','false');
-in=in.setBlockParameter(harness,'ScenarioCode','1','Seed','80','AttackScale','1','StressAmplitude','0');
+in=in.setBlockParameter(ctrl,'MethodCode','8');
+in=in.setBlockParameter(ctrl,'ExploratoryMode','false');
+in=in.setBlockParameter(harness,'ScenarioCode','1');
+in=in.setBlockParameter(harness,'Seed','80');
+in=in.setBlockParameter(harness,'AttackScale','1');
+in=in.setBlockParameter(harness,'StressAmplitude','0');
 in=in.setModelParameter('StopTime','9.50','ReturnWorkspaceOutputs','on', ...
     'SignalLogging','on','SignalLoggingName','logsout','SimscapeLogType','none');
 out=sim(in);
