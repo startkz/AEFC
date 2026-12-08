@@ -1,0 +1,157 @@
+{
+  "study": "Independent confirmatory paired native IEEE39 Bus16 fault recovery with seed-indexed physical fault-impedance variation",
+  "model": "IEEE39BusSystem_AEFCStress",
+  "original_source": "MathWorks R2024b IEEE39BusSystem",
+  "fault_block": "Grid/Fault (Three-Phase)",
+  "fault_parameters_frozen": {
+    "fault_type_option": 11,
+    "variant": "ee.utilities.faults.abc",
+    "fault_start_time_s": 5,
+    "fault_duration_s": 0.1,
+    "R_pn_fault_ohm": 0.001,
+    "R_ng_fault_ohm": 0.001,
+    "enable_temporal_fault": 1,
+    "fault_condition": 1
+  },
+  "fault_impedance_perturbation_ohm": {
+    "R_pn_range": [
+      0.001,
+      0.003
+    ],
+    "R_ng_range": [
+      0.001,
+      0.003
+    ],
+    "mapping": "independent RandStream('mt19937ar', seed+20261207) draws per seed; same pair shared by AEFC-Full and Supervisor-only",
+    "purpose": "seed-dependent physical fault severity; all other fault timing/type parameters remain frozen"
+  },
+  "controller_scenario": "clean cyber channel; no synthetic knowledge poisoning and no post-shield Pref attack; original temporal three-phase fault only",
+  "methods": [
+    "AEFC-Full",
+    "Supervisor-only"
+  ],
+  "method_codes": [
+    7,
+    8
+  ],
+  "exploratory_seeds": [
+    200,
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212,
+    213,
+    214,
+    215,
+    216,
+    217,
+    218,
+    219
+  ],
+  "confirmatory_seeds": [
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89
+  ],
+  "exploratory_mode": true,
+  "stop_time_s": 8,
+  "sample_time_s": 0.016666666666666666,
+  "prefault_baseline_window_s": [
+    4.5,
+    4.95
+  ],
+  "fault_window_s": [
+    5,
+    5.1
+  ],
+  "post_fault_recovery_start_s": 5.1,
+  "offline_physical_evaluation": {
+    "logical_bus_voltage_ids": 39,
+    "physical_bus_voltage_sections_expected": 41,
+    "generator_rotor_speed_channels": 10,
+    "branch_currents": "native Simscape current series; descriptive unless validated rating is found",
+    "measurement_source": "offline Simscape logging; not controller inputs and not trusted online sensors"
+  },
+  "preregistered_recovery_predicate": {
+    "bus_voltage_relative_deviation_from_prefault_baseline_max": 0.05,
+    "generator_speed_max_abs_normalized_deviation": 0.25,
+    "generator_speed_normalization_divisor_pu": 0.02,
+    "condition": "all 39 logical buses and every physical bus section satisfy voltage tolerance AND all ten generators satisfy speed bound",
+    "hold_samples": 20,
+    "hold_duration_s": 0.3333333333333333,
+    "exposure": "at least one bus section or generator speed violates its recovery predicate during the 5.0-5.1 s fault window",
+    "recovery": "first post-clear sample after 5.1 s with all bus-voltage and ten-speed predicates continuously satisfied for 20 samples",
+    "nonexposure": "not counted as recovery",
+    "censoring": "not recovered by 8.0 s is right-censored"
+  },
+  "statistics": {
+    "primary_unit": "paired independent seed",
+    "primary_comparison": "AEFC-Full versus Supervisor-only with same seed and same seed-indexed fault impedance",
+    "pilot_is_exploratory": true,
+    "no_posthoc_threshold_tuning": true,
+    "bootstrap_replicates": 50000,
+    "confirmatory_run": true,
+    "confirmatory_seed_set": [
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89
+    ],
+    "pilot_seed_set": [
+      200,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206,
+      207,
+      208,
+      209,
+      210,
+      211,
+      212,
+      213,
+      214,
+      215,
+      216,
+      217,
+      218,
+      219
+    ],
+    "pilot_exposure_gate_passed": true,
+    "thresholds_changed_after_pilot": false,
+    "fault_parameters_changed_after_pilot": false
+  },
+  "safety_claim_scope": {
+    "full_ieee39_safety_certified": false,
+    "controller_uses_exploratory_mode": true,
+    "bus_voltage_offline_monitoring_only": true,
+    "branch_thermal_limits_validated": false,
+    "rotor_angle_and_governor_state_full_coverage": false,
+    "nonlinear_dae_reachable_tube_verified": false,
+    "intersample_continuous_safety_verified": false,
+    "backup_governor_viability_verified": false
+  }
+}
