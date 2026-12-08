@@ -3,7 +3,7 @@
 import csv,json,math,random,hashlib
 from pathlib import Path
 from statistics import mean,stdev
-ROOT=Path("results/p0_bus16_confirmatory_download")
+ROOT=Path("results/ieee39_fault_recovery_r1/physical_perturbation_confirmatory_v1")
 OUT=Path("results/ieee39_fault_recovery_r1/physical_perturbation_confirmatory_v1/audit")
 OUT.mkdir(parents=True,exist_ok=True)
 METHODS=("AEFC-Full","Supervisor-only")
@@ -22,8 +22,7 @@ def read_jsonl(p):
     return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
 episodes={}
 for start in SHARDS:
-    artifact=ROOT/f"AEFC-Bus16-Confirmatory-{start}"
-    d=artifact
+    d=ROOT
     if not d.is_dir():raise RuntimeError(f"Missing shard: {d}")
     manifest=json.loads((d/"manifest.json").read_text(encoding="utf-8"))
     shard_seeds=manifest.get("seeds",[])
@@ -39,8 +38,10 @@ for start in SHARDS:
         actual_hash=hashlib.sha256(tar_file.read_bytes()).hexdigest()
         if actual_hash!=expected_hash:
             raise RuntimeError(f"Raw trace archive checksum mismatch for {method}: {d}")
+    if manifest.get("run_role")!="independent_confirmatory" or not manifest.get("pilot_exposure_gate_passed"):
+        raise RuntimeError("Manifest does not identify the preregistered independent confirmatory run and passed pilot gate")
     if not manifest.get("physical_seed_randomization_verified") or not manifest.get("controller_exploratory_mode"):
-        raise RuntimeError("Manifest does not document physical randomization and exploratory controller mode")
+        raise RuntimeError("Manifest does not document physical randomization and the declared exploratory controller mode")
     summary=list(csv.DictReader((d/"summary.csv").open(encoding="utf-8-sig",newline="")))
     if len(summary)!=20:raise RuntimeError(f"Expected 20 rows in shard, got {len(summary)}")
     for r in summary:

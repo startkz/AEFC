@@ -10,11 +10,15 @@ on:
       - 'experiments/matlab/AEFCNativeController.m'
       - 'configs/ieee39_bus16_physical_perturbation_protocol_v1.json'
       - 'analysis/audit_bus16_physical_perturbation_v1.py'
+      - 'experiments/matlab/aefc_ieee39_native_fault_recovery_confirmatory_v1.m'
+      - 'analysis/audit_bus16_confirmatory_v1.py'
+      - 'configs/ieee39_bus16_physical_perturbation_confirmatory_protocol_v1.json'
+      - 'docs/TDSC_R1_BUS16_INDEPENDENT_CONFIRMATORY_PROTOCOL_20261208.md'
 permissions:
   contents: read
 jobs:
   native:
-    if: ${{ github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'AUDIT_ONLY:') }}
+    if: ${{ github.event_name != 'push' || (!startsWith(github.event.head_commit.message, 'AUDIT_ONLY:') && !startsWith(github.event.head_commit.message, 'CONFIRMATORY:')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     strategy:
@@ -53,7 +57,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
   audit:
-    if: always()
+    if: ${{ always() && (github.event_name != 'push' || startsWith(github.event.head_commit.message, 'AUDIT_ONLY:')) }}
     needs: native
     runs-on: ubuntu-24.04
     steps:
@@ -92,5 +96,51 @@ jobs:
         with:
           name: AEFC-Bus16-PhysicalPerturbation-audit-${{ github.sha }}
           path: results/ieee39_fault_recovery_r1/physical_perturbation_v1/audit/
+          if-no-files-found: warn
+          retention-days: 90
+
+  confirmatory:
+    if: ${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'CONFIRMATORY:') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2024b
+          products: Simulink Simscape Simscape_Electrical
+          cache: true
+      - name: Run independent confirmatory Bus16 paired recovery on reserved seeds 80-89
+        uses: matlab-actions/run-command@v3
+        with:
+          command: addpath('matlab_r2024b'); addpath('experiments/matlab'); aefc_ieee39_bootstrap; aefc_ieee39_build_stress; aefc_ieee39_native_fault_recovery_confirmatory_v1(80,89)
+      - name: Archive raw confirmatory traces and checksums
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="results/ieee39_fault_recovery_r1/physical_perturbation_confirmatory_v1"
+          if [ -d "$d" ]; then
+            (cd "$d" && for m in AEFC-Full Supervisor-only; do
+              if [ -d "$m" ]; then
+                tar -czf "$m-seeds_080_089.tar.gz" "$m"
+                sha256sum "$m-seeds_080_089.tar.gz" > "$m-seeds_080_089.sha256"
+              fi
+            done)
+          fi
+      - name: Independently audit confirmatory traces and paired bootstrap
+        if: always()
+        run: |
+          if [ -f results/ieee39_fault_recovery_r1/physical_perturbation_confirmatory_v1/manifest.json ]; then
+            python analysis/audit_bus16_confirmatory_v1.py
+          else
+            echo "Native confirmatory run did not produce a manifest; audit cannot proceed."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AEFC-Bus16-Confirmatory-${{ github.sha }}
+          path: results/ieee39_fault_recovery_r1/physical_perturbation_confirmatory_v1/
           if-no-files-found: warn
           retention-days: 90
