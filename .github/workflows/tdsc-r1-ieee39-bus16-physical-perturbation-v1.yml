@@ -1,4 +1,5 @@
 name: TDSC-R1 native Bus16 physical perturbation paired recovery v1
+# AUDIT_ONLY: skip native reruns and independently audit the preserved 200-219 raw traces.
 on:
   workflow_dispatch:
   push:

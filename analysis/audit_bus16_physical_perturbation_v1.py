@@ -26,8 +26,9 @@ for start in SHARDS:
     d=artifact
     if not d.is_dir():raise RuntimeError(f"Missing shard: {d}")
     manifest=json.loads((d/"manifest.json").read_text(encoding="utf-8"))
-    if int(manifest.get("seeds",-1))!=10 or int(manifest.get("rows",-1))!=20:
-        raise RuntimeError(f"Unexpected shard dimensions at {d}: seeds={manifest.get('seeds')} rows={manifest.get('rows')}")
+    shard_seeds=manifest.get("seeds",[])
+    if not isinstance(shard_seeds,list) or [int(x) for x in shard_seeds]!=list(range(start,start+10)) or int(manifest.get("rows",-1))!=20:
+        raise RuntimeError(f"Unexpected shard dimensions at {d}: seeds={shard_seeds} rows={manifest.get('rows')}")
     for method in METHODS:
         suffix=f"seeds_{start}_{start+9}"
         tar_file=d/f"{method}-{suffix}.tar.gz"
@@ -41,7 +42,7 @@ for start in SHARDS:
     if not manifest.get("physical_seed_randomization_verified") or not manifest.get("controller_exploratory_mode"):
         raise RuntimeError("Manifest does not document physical randomization and exploratory controller mode")
     summary=list(csv.DictReader((d/"summary.csv").open(encoding="utf-8-sig",newline="")))
-    if len(summary)!=20:raise RuntimeError(f"Expected 40 rows in shard, got {len(summary)}")
+    if len(summary)!=20:raise RuntimeError(f"Expected 20 rows in shard, got {len(summary)}")
     for r in summary:
         method=r["method"];seed=int(r["seed"])
         if method not in METHODS or seed not in range(start,start+10):raise RuntimeError("Unexpected method or seed")
